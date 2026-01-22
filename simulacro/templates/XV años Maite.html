@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invitación de 15 Años</title>
+    <style>
+        /* --- NUEVOS ESTILOS PARA NAVEGACIÓN --- */
+.pregunta-step { display: none; } /* Oculta todas las preguntas por defecto */
+.active-step { display: block; }  /* Solo muestra la pregunta activa */
+
+.mapa-preguntas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 25px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.badge-n {
+    width: 35px;
+    height: 35px;
+    border: 1px solid #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    background: white;
+    transition: all 0.2s;
+}
+
+.badge-n.current { border: 2px solid #8b0000; color: #8b0000; }
+.badge-n.answered { background: #27ae60; color: white; border-color: #27ae60; }
+
+.nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.btn-nav {
+    padding: 10px 25px;
+    border-radius: 5px;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+}
+.btn-prev { background: #95a5a6; color: white; }
+.btn-next { background: #3498db; color: white; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #d4a574 0%, #c9a085 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .invitation-container {
+            background: white;
+            max-width: 600px;
+            width: 100%;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            animation: fadeIn 1s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #d4a574 0%, #b8956a 100%);
+            padding: 40px 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .crown {
+            font-size: 50px;
+            margin-bottom: 10px;
+            animation: rotateCrown 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 15px rgba(255, 255, 255, 0.8));
+        }
+
+        @keyframes rotateCrown {
+            0%, 100% {
+                transform: translateY(0) rotate(-10deg);
+            }
+            50% {
+                transform: translateY(-15px) rotate(10deg);
+            }
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+
+        .quince {
+            font-size: 60px;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .content {
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .nombre {
+            font-size: 32px;
+            color: #b8956a;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .mensaje {
+            font-size: 18px;
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 30px;
+        }
+
+        .detalles {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 30px 0;
+        }
+
+        .detalle-item {
+            margin: 15px 0;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .detalle-item strong {
+            color: #b8956a;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .confirmacion {
+            margin-top: 30px;
+        }
+
+        .btn-confirmar {
+            background: linear-gradient(135deg, #d4a574 0%, #b8956a 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(212, 165, 116, 0.4);
+        }
+
+        .btn-confirmar:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(212, 165, 116, 0.6);
+        }
+
+        .footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .decoracion {
+            font-size: 24px;
+            margin: 20px 0;
+        }
+
+        .confirmado {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            color: white;
+            display: none;
+        }
+
+        .lista-confirmados {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .lista-confirmados h3 {
+            color: #b8956a;
+            margin-bottom: 15px;
+        }
+
+        .lista-confirmados ul {
+            list-style: none;
+            text-align: left;
+        }
+
+        .lista-confirmados li {
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+            color: #333;
+        }
+
+        .padrinos {
+            background: #fff9f0;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid #d4a574;
+        }
+
+        .padrinos h3 {
+            color: #b8956a;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        .padrinos p {
+            color: #333;
+            font-size: 16px;
+            margin: 8px 0;
+        }
+        /* --- LLUVIA DE FLORES --- */
+.flower-rain {
+    position: fixed;
+    top: -50px;
+    pointer-events: none;
+    font-size: 24px;
+    animation: fall linear forwards;
+    z-index: 9999;
+}
+
+@keyframes fall {
+    0% {
+        transform: translateY(-50px) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(110vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+    </style>
+</head>
+<body>
+    <div class="invitation-container">
+        <div class="ribbon"></div>
+        <div class="header">
+            <div class="crown">👑</div>
+            <h1>Mis</h1>
+            <div class="quince">XV Años</div>
+            <div class="tiara">💎</div>
+        </div>
+
+        <div class="content">
+            <div class="nombre">Mayte Flores</div>
+            
+            <div class="mensaje">
+                Con mucha alegría te invito a celebrar conmigo este día tan especial. Tu presencia hará que este momento sea aún más memorable.
+            </div>
+
+            <div class="decoracion">
+                <span class="sparkle">✨</span> 
+                <span class="sparkle">💐</span> 
+                <span class="sparkle">✨</span>
+            </div>
+
+            <div class="padrinos">
+                <h3>Padrinos de Honor</h3>
+                <p>Percy Magany</p>
+                <p>Marielena Chambi</p>
+            </div>
+
+            <div class="detalles">
+                <div class="detalle-item">
+                    <strong>📅 Fecha</strong>
+                    Sábado, 15 de Marzo de 2025
+                </div>
+                <div class="detalle-item">
+                    <strong>🕐 Hora</strong>
+                    7:00 PM
+                </div>
+                <div class="detalle-item">
+                    <strong>📍 Lugar</strong>
+                    Salón de Eventos "La Elegancia"<br>
+                    Av. Principal #123, Ciudad
+                </div>
+                <div class="detalle-item">
+                    <strong>👗 Código de vestimenta</strong>
+                    Formal / Elegante
+                </div>
+            </div>
+
+            <div class="confirmacion">
+                <button class="btn-confirmar" onclick="confirmarAsistencia()">
+                    Confirmar Asistencia
+                </button>
+                <div class="confirmado" id="mensajeConfirmado">
+                    ¡Gracias por confirmar! 🎉<br>
+                    Te esperamos con mucho cariño
+                </div>
+                <div class="lista-confirmados" id="listaConfirmados">
+                    <h3>📋 Invitados Confirmados</h3>
+                    <ul id="listaInvitados"></ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>¡No faltes! Será una noche inolvidable 💕</p>
+        </div>
+    </div>
+
+    <script>
+        let invitados = [];
+
+        function confirmarAsistencia() {
+            const nombre = prompt("Por favor, ingresa tu nombre completo:");
+            
+            if (nombre && nombre.trim() !== "") {
+                invitados.push(nombre.trim());
+                
+                const mensaje = document.getElementById('mensajeConfirmado');
+                mensaje.style.display = 'block';
+                mensaje.innerHTML = `¡Gracias ${nombre} por confirmar! 🎉<br>Te esperamos con mucho cariño`;
+                
+                actualizarLista();
+                
+                alert(`¡Confirmación exitosa!\n\nGracias ${nombre}, tu asistencia ha sido registrada.\n\n¡Nos vemos en la fiesta! 💕`);
+            }
+        }
+
+        function actualizarLista() {
+            const listaDiv = document.getElementById('listaConfirmados');
+            const listaUl = document.getElementById('listaInvitados');
+            
+            listaUl.innerHTML = '';
+            
+            invitados.forEach((invitado, index) => {
+                const li = document.createElement('li');
+                li.textContent = `${index + 1}. ${invitado}`;
+                listaUl.appendChild(li);
+            });
+            
+            if (invitados.length > 0) {
+                listaDiv.style.display = 'block';
+            }
+        }
+        /* --- LLUVIA DE FLORES --- */
+const flores = ["🌸", "🌺", "🌷", "💐", "✨"];
+
+function crearFlor() {
+    const flor = document.createElement("div");
+    flor.classList.add("flower-rain");
+    flor.innerText = flores[Math.floor(Math.random() * flores.length)];
+
+    flor.style.left = Math.random() * window.innerWidth + "px";
+    flor.style.animationDuration = (Math.random() * 3 + 2) + "s";
+    flor.style.fontSize = (Math.random() * 20 + 20) + "px";
+
+    document.body.appendChild(flor);
+
+    setTimeout(() => {
+        flor.remove();
+    }, 5000);
+}
+
+/* Genera flores cada cierto tiempo */
+setInterval(crearFlor, 300);
+
+    </script>
+</body>
+</html>

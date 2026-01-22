@@ -1,0 +1,339 @@
+{% load static %} <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Examen - {{ area.get_nombre_display }}</title>
+    <style>
+        /* --- NUEVOS ESTILOS PARA NAVEGACIÓN --- */
+.pregunta-step { display: none; } /* Oculta todas las preguntas por defecto */
+.active-step { display: block; }  /* Solo muestra la pregunta activa */
+
+.mapa-preguntas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 25px;
+    padding: 15px;
+    background: #f8f9fa;
+    border-radius: 8px;
+}
+
+.badge-n {
+    width: 35px;
+    height: 35px;
+    border: 1px solid #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    background: white;
+    transition: all 0.2s;
+}
+
+.badge-n.current { border: 2px solid #8b0000; color: #8b0000; }
+.badge-n.answered { background: #27ae60; color: white; border-color: #27ae60; }
+
+.nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 20px;
+}
+
+.btn-nav {
+    padding: 10px 25px;
+    border-radius: 5px;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+}
+.btn-prev { background: #95a5a6; color: white; }
+.btn-next { background: #3498db; color: white; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        
+        .pregunta-card { 
+            border-bottom: 1px solid #eee; 
+            padding: 30px 0; 
+        }
+        
+        .enunciado { 
+            font-weight: 600; 
+            font-size: 1.15em; 
+            margin-bottom: 20px; 
+            color: #2c3e50;
+        }
+
+        /* ESTILO NUEVO PARA ALTERNATIVAS */
+        .alternativa-item {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+            padding: 10px 15px;
+            display: flex; /* Para alinear radio y contenido */
+            align-items: flex-start;
+        }
+
+        .alternativa-item:hover {
+            background-color: #f8f9fa;
+            border-color: #bdc3c7;
+        }
+
+        .alternativa-item input[type="radio"] {
+            margin-top: 5px;
+            margin-right: 15px;
+            transform: scale(1.2); /* Radio button más grande */
+        }
+
+        .alternativa-content {
+            width: 100%;
+        }
+
+        .alternativa-img {
+            max-width: 300px; /* Tamaño máximo para fotos de alternativas */
+            height: auto;
+            display: block;
+            margin-top: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 2px;
+        }
+
+        .btn-enviar {
+            background-color: #27ae60; color: white; border: none; padding: 15px 30px;
+            font-size: 18px; cursor: pointer; border-radius: 8px; margin-top: 30px;
+            width: 100%; font-weight: bold; transition: background 0.3s;
+        }
+        .btn-enviar:hover { background-color: #219150; }
+    
+        /* RELOJ FLOTANTE */
+        .reloj-flotante {
+            position: fixed; top: 20px; right: 20px;
+            background-color: #2c3e50; color: #fff;
+            padding: 10px 20px; border-radius: 50px;
+            font-size: 1.2em; font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); z-index: 1000;
+            border: 2px solid #e74c3c;
+        }
+        .reloj-alerta { background-color: #c0392b; animation: parpadeo 1s infinite; }
+        @keyframes parpadeo { 0% { opacity: 1; } 50% { opacity: 0.8; } 100% { opacity: 1; } }
+    </style>
+    
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)'], ['$', '$']],
+                displayMath: [['\\[', '\\]'], ['$$', '$$']]
+            }
+        };
+    </script>
+</head>
+<body>
+    <div id="cronometro" class="reloj-flotante">00:00:00</div>
+    
+   <div class="container">
+    <h2 style="color: #8b0000; border-bottom: 2px solid #8b0000; padding-bottom: 10px;">
+        Examen: {{ area.get_nombre_display }}
+    </h2>
+
+    <div class="progreso-info d-flex justify-content-between mb-2">
+        <span>Progreso: <strong id="cont-hechas">0</strong> de {{ preguntas|length }}</span>
+        <span id="label-pregunta-actual">Pregunta 1 de {{ preguntas|length }}</span>
+    </div>
+    
+    <div class="mapa-preguntas">
+        {% for pregunta in preguntas %}
+            <div class="badge-n" id="badge-{{ forloop.counter }}" onclick="jumpToStep({{ forloop.counter }})">
+                {{ forloop.counter }}
+            </div>
+        {% endfor %}
+    </div>
+
+    <form id="formulario-examen" method="POST" action=""> 
+        {% csrf_token %} 
+        
+        {% for pregunta in preguntas %}
+            <div class="pregunta-step {% if forloop.first %}active-step{% endif %}" id="step-{{ forloop.counter }}">
+                <div class="pregunta-card">
+                    <div class="enunciado">
+                        <span style="color: #8b0000;">{{ forloop.counter }}.</span> 
+                        {{ pregunta.texto_pregunta|safe }}
+                        <div style="font-size: 0.8em; color: gray; margin-top: 5px;">({{ pregunta.asignatura.nombre }})</div>
+                    </div>
+                    
+                    {% if pregunta.imagen %}
+                        <div style="text-align: center; margin-bottom: 15px;">
+                            <img src="{{ pregunta.imagen.url }}" style="max-width: 100%; border-radius: 8px;">
+                        </div>
+                    {% endif %}
+
+                    <div class="opciones">
+                        {% for alternativa in pregunta.alternativas.all %}
+                            <label class="alternativa-item">
+                                <input type="radio" name="pregunta_{{ pregunta.id }}" value="{{ alternativa.id }}" onchange="marcarRespondida({{ forloop.parentloop.counter }})">
+                                <div class="alternativa-content">
+                                    {% if alternativa.texto %}<span>{{ alternativa.texto }}</span>{% endif %}
+                                    {% if alternativa.imagen %}
+                                        <img src="{{ alternativa.imagen.url }}" class="alternativa-img">
+                                    {% endif %}
+                                </div>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="nav-buttons">
+                    {% if not forloop.first %}
+                        <button type="button" class="btn-nav btn-prev" onclick="changeStep(-1)">Anterior</button>
+                    {% else %}
+                        <div></div>
+                    {% endif %}
+
+                    {% if not forloop.last %}
+                        <button type="button" class="btn-nav btn-next" onclick="changeStep(1)">Siguiente</button>
+                    {% else %}
+                        <button type="submit" class="btn-enviar" style="width: auto; margin-top: 0;">Finalizar Examen</button>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </form>
+</div>
+
+    <script>
+        let currentStep = 1;
+const totalPreguntas = {{ preguntas|length }};
+
+// Función para cambiar de pregunta (Siguiente/Anterior)
+function changeStep(delta) {
+    jumpToStep(currentStep + delta);
+}
+
+// Función para saltar a una pregunta específica desde el mapa
+function jumpToStep(step) {
+    if (step < 1 || step > totalPreguntas) return;
+
+    // Quitar clase activa a la pregunta y al badge actual
+    document.getElementById(`step-${currentStep}`).classList.remove('active-step');
+    document.getElementById(`badge-${currentStep}`).classList.remove('current');
+
+    // Activar la nueva pregunta y su badge
+    currentStep = step;
+    document.getElementById(`step-${currentStep}`).classList.add('active-step');
+    document.getElementById(`badge-${currentStep}`).classList.add('current');
+    
+    // Actualizar etiqueta de texto
+    document.getElementById('label-pregunta-actual').textContent = `Pregunta ${currentStep} de ${totalPreguntas}`;
+    
+    window.scrollTo(0, 0);
+}
+
+// Cambiar color del mapa cuando responden
+function marcarRespondida(n) {
+    const badge = document.getElementById(`badge-${n}`);
+    badge.classList.add('answered');
+    actualizarContadorGlobal();
+}
+
+function actualizarContadorGlobal() {
+    const respondidas = document.querySelectorAll('input[type="radio"]:checked').length;
+    document.getElementById('cont-hechas').textContent = respondidas;
+}
+
+// Inicializar el primer badge
+document.getElementById('badge-1').classList.add('current');
+
+// Modificar tu función cargarRespuestasGuardadas existente para que pinte los badges al recargar
+const originalCargar = cargarRespuestasGuardadas;
+cargarRespuestasGuardadas = function() {
+    originalCargar();
+    for(let i=1; i<=totalPreguntas; i++) {
+        const div = document.getElementById(`step-${i}`);
+        if(div.querySelector('input[type="radio"]:checked')) {
+            document.getElementById(`badge-${i}`).classList.add('answered');
+        }
+    }
+    actualizarContadorGlobal();
+}
+        const storageKey = 'respuestas_guardadas_area_{{ area.id }}';
+        let tiempoRestante = {{ segundos_restantes }};
+        const display = document.getElementById('cronometro');
+        const formulario = document.getElementById('formulario-examen');
+        
+        // Selector actualizado para encontrar los nuevos inputs
+        // Esperamos un momento a que cargue el DOM por si acaso, aunque aquí es directo
+        const inputs = document.querySelectorAll('input[type="radio"]');
+
+        function cargarRespuestasGuardadas() {
+            const guardado = localStorage.getItem(storageKey);
+            if (guardado) {
+                const respuestas = JSON.parse(guardado);
+                inputs.forEach(input => {
+                    // La lógica es la misma: si el ID guardado coincide con el value, marcar
+                    if (respuestas[input.name] === input.value) {
+                        input.checked = true;
+                    }
+                });
+            }
+        }
+
+        function guardarRespuesta(e) {
+            let respuestas = localStorage.getItem(storageKey) ? JSON.parse(localStorage.getItem(storageKey)) : {};
+            respuestas[e.target.name] = e.target.value;
+            localStorage.setItem(storageKey, JSON.stringify(respuestas));
+        }
+
+        inputs.forEach(input => {
+            input.addEventListener('change', guardarRespuesta);
+        });
+
+        cargarRespuestasGuardadas();
+
+        // --- LÓGICA DE RELOJ Y ENVÍO IGUAL QUE ANTES ---
+        window.addEventListener('beforeunload', function (e) {
+            if (tiempoRestante > 0) { e.preventDefault(); e.returnValue = ''; }
+        });
+
+        formulario.addEventListener('submit', function() {
+            localStorage.removeItem(storageKey);
+            window.removeEventListener('beforeunload', () => {});
+        });
+
+        // Anti-retroceso
+        history.pushState(null, null, location.href);
+        window.onpopstate = function () { history.go(1); };
+
+        function actualizarReloj() {
+            let horas = Math.floor(tiempoRestante / 3600);
+            let minutos = Math.floor((tiempoRestante % 3600) / 60);
+            let segundos = tiempoRestante % 60;
+
+            display.textContent = 
+                (horas < 10 ? "0" : "") + horas + ":" + 
+                (minutos < 10 ? "0" : "") + minutos + ":" + 
+                (segundos < 10 ? "0" : "") + segundos;
+
+            if (tiempoRestante < 300) display.classList.add('reloj-alerta');
+
+            if (tiempoRestante <= 0) {
+                clearInterval(intervalo);
+                display.textContent = "00:00:00";
+                localStorage.removeItem(storageKey);
+                window.removeEventListener('beforeunload', () => {});
+                alert("¡Tiempo concluido!");
+                formulario.submit();
+            } else {
+                tiempoRestante--;
+            }
+        }
+
+        const intervalo = setInterval(actualizarReloj, 1000);
+        actualizarReloj();
+    </script>
+</body>
+</html>
