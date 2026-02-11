@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Simulacro UNSA 2025</title>
+    <link rel="shortcut icon" type="image/png" href="{% static 'img/Logo.png' %}"/>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
     <style>
         .brand-box {
@@ -56,19 +57,19 @@
             --unsa-dark: #2c3e50;
             --hover-red: #e74c3c;
         }
-        
-        body { 
+
+        body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
             min-height: 100vh;
             padding: 30px 15px;
         }
-        
+
         .main-container {
             max-width: 900px;
             margin: 0 auto;
         }
-        
+
         .header-nav {
             background: white;
             padding: 15px 25px;
@@ -79,13 +80,13 @@
             justify-content: space-between;
             align-items: center;
         }
-        
+
         .user-info {
             display: flex;
             align-items: center;
             gap: 15px;
         }
-        
+
         .logout-btn {
             background: none;
             border: none;
@@ -96,12 +97,12 @@
             padding: 5px 10px;
             transition: all 0.3s;
         }
-        
+
         .logout-btn:hover {
             color: var(--unsa-red);
             transform: scale(1.05);
         }
-        
+
         .auth-links a {
             color: var(--unsa-dark);
             text-decoration: none;
@@ -109,11 +110,11 @@
             font-weight: 500;
             transition: color 0.3s;
         }
-        
+
         .auth-links a:hover {
             color: var(--hover-red);
         }
-        
+
         .promo-card {
             background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
             border: none;
@@ -123,11 +124,11 @@
             margin-bottom: 30px;
             transition: transform 0.3s;
         }
-        
+
         .promo-card:hover {
             transform: translateY(-5px);
         }
-        
+
         .promo-body {
             padding: 30px;
             display: flex;
@@ -136,42 +137,42 @@
             flex-wrap: wrap;
             gap: 20px;
         }
-        
+
         .promo-section {
             text-align: center;
         }
-        
+
         .promo-title {
             color: #6c757d;
             font-size: 16px;
             margin-bottom: 5px;
         }
-        
+
         .promo-main {
             color: var(--unsa-red);
             font-size: 32px;
             font-weight: bold;
             margin: 0;
         }
-        
+
         .separator {
             font-size: 48px;
             color: #dee2e6;
             font-weight: 300;
         }
-        
+
         .academy-logo {
             max-height: 70px;
             margin: 10px 0;
         }
-        
+
         .academy-name {
             color: var(--unsa-dark);
             font-weight: bold;
             font-size: 18px;
             margin-top: 10px;
         }
-        
+
         .promo-footer {
             background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
             color: #000;
@@ -180,28 +181,28 @@
             font-weight: bold;
             font-size: 16px;
         }
-        
+
         .content-card {
             background: white;
             border-radius: 15px;
             box-shadow: 0 8px 20px rgba(0,0,0,0.12);
             padding: 40px;
         }
-        
+
         .main-title {
             color: var(--unsa-red);
             font-size: 36px;
             font-weight: bold;
             margin-bottom: 15px;
         }
-        
+
         .subtitle {
             color: #6c757d;
             font-size: 16px;
             margin-bottom: 35px;
             line-height: 1.6;
         }
-        
+
         .btn-area {
             display: block;
             width: 100%;
@@ -219,7 +220,7 @@
             position: relative;
             overflow: hidden;
         }
-        
+
         .btn-area::before {
             content: '';
             position: absolute;
@@ -231,41 +232,41 @@
             transition: left 0.3s;
             z-index: 0;
         }
-        
+
         .btn-area:hover::before {
             left: 0;
         }
-        
+
         .btn-area span {
             position: relative;
             z-index: 1;
         }
-        
+
         .btn-area:hover {
             transform: translateY(-3px);
             box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
         }
-        
+
         .no-areas {
             text-align: center;
             padding: 40px;
             color: #6c757d;
             font-style: italic;
         }
-        
+
         @media (max-width: 768px) {
             .promo-body {
                 flex-direction: column;
             }
-            
+
             .separator {
                 display: none;
             }
-            
+
             .main-title {
                 font-size: 28px;
             }
-            
+
             .header-nav {
                 flex-direction: column;
                 gap: 15px;
@@ -297,7 +298,7 @@
             </div>
         </div>
         <div class="brand-box">
-        <img src="{% static 'img/logo.png' %}" alt="VILLTECC" class="brand-logo">
+        <img src="{% static 'img/Logo.png' %}" alt="VILLTECC" class="brand-logo">
         <div class="brand-text">
         <strong>VILLTECC presenta</strong>
         <span>Sistema de Evaluación Académica Digital</span>
@@ -312,9 +313,9 @@
                     <h5 class="promo-title">Simulacro Oficial</h5>
                     <h2 class="promo-main">UNSA 2026</h2>
                 </div>
-                
+
                 <div class="separator">✖</div>
-                
+
                 <div class="promo-section">
                     <p class="small text-muted mb-2">Con el respaldo de:</p>
                     <img src="{% static 'img/logo_academia.png' %}" alt="Academia Éxito" class="academy-logo">
@@ -335,11 +336,13 @@
                 Selecciona el área a la que postulas para iniciar el examen con los pesos oficiales según RCU N° 0220-2024.
                 Prepárate con preguntas reales y conoce tu nivel antes del examen.
             </p>
-            
+
             <div style="margin-top: 30px;">
                 {% for area in areas %}
                     <a href="{% url 'realizar_examen' area.id %}" class="btn-area">
+
                         <span>📚 Área: {{ area.get_nombre_display }}</span>
+
                     </a>
                 {% empty %}
                     <div class="no-areas">

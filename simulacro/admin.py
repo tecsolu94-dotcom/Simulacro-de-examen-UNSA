@@ -32,12 +32,12 @@ class PreguntaAdmin(admin.ModelAdmin):
     list_display = ('texto_corto', 'asignatura', 'tema_especifico', 'tiene_imagen')
     list_filter = ('asignatura__eje_tematico', 'asignatura')
     search_fields = ('texto_pregunta', 'tema_especifico')
-    
+
     def texto_corto(self, obj):
         # Como ahora usamos CKEditor, limpiamos las etiquetas HTML para el listado
         return strip_tags(obj.texto_pregunta)[:50] + "..."
     texto_corto.short_description = "Enunciado"
-    
+
     def tiene_imagen(self, obj):
         return "✅ Sí" if obj.imagen else "❌ No"
     tiene_imagen.short_description = "Imagen Principal"
@@ -50,8 +50,20 @@ class RespuestaInline(admin.TabularInline):
     extra = 0
     can_delete = False
 
+
+@admin.action(description='Habilitar descarga de PDF (Pago Confirmado)')
+def activar_descarga(modeladmin, request, queryset):
+    # Esto actualiza TODOS los seleccionados de una sola vez
+    updated_count = queryset.update(pagado_reporte=True)
+
+    # Un mensajito para confirmar que funcionó
+    modeladmin.message_user(request, f"{updated_count} exámenes han sido habilitados para descarga.")
+
 @admin.register(Intento)
 class IntentoAdmin(admin.ModelAdmin):
     list_display = ('estudiante', 'area', 'fecha_inicio', 'puntaje_final', 'pagado_reporte')
     list_filter = ('area', 'pagado_reporte', 'fecha_inicio')
-    inlines = [RespuestaInline]
+    inlines = [RespuestaInline] # Mantienes tus inlines originales
+
+    # 2. Agrega la lista de acciones aquí
+    actions = [activar_descarga]

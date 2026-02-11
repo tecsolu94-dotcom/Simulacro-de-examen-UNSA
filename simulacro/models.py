@@ -8,6 +8,7 @@ class Area(models.Model):
         ('ING', 'Ingenierías'),
         ('BIO', 'Biomédicas'),
         ('SOC', 'Sociales'),
+        ('EXT', 'Extraordinario'),
     ]
     nombre = models.CharField(max_length=3, choices=NOMBRE_CHOICES, unique=True)
 
@@ -27,12 +28,12 @@ class Asignatura(models.Model):
 class MatrizPeso(models.Model):
     area = models.ForeignKey(Area, on_delete=models.CASCADE)
     asignatura = models.ForeignKey(Asignatura, on_delete=models.CASCADE)
-    
+
     # IMPORTANTE: 7 decimales de precisión como pide la resolución
-    peso_pregunta = models.DecimalField(max_digits=15, decimal_places=10) 
-    
+    peso_pregunta = models.DecimalField(max_digits=15, decimal_places=10)
+
     # Cuántas preguntas de este curso vienen en el examen
-    cantidad_preguntas = models.IntegerField(default=0) 
+    cantidad_preguntas = models.IntegerField(default=0)
 
     class Meta:
         unique_together = ('area', 'asignatura') # Evita duplicados
@@ -43,10 +44,10 @@ class MatrizPeso(models.Model):
 class Pregunta(models.Model):
     asignatura = models.ForeignKey('Asignatura', on_delete=models.CASCADE)
     tema_especifico = models.CharField(max_length=200, help_text="Ej: Ecuaciones Diferenciales")
-    
+
     # El editor profesional para el enunciado (Texto + Fórmulas)
     texto_pregunta = CKEditor5Field('Texto de la Pregunta', config_name='default')
-    
+
     # Imagen opcional para la pregunta (ej: un gráfico grande)
     imagen = models.ImageField(upload_to='preguntas/', null=True, blank=True)
 
@@ -57,11 +58,11 @@ class Pregunta(models.Model):
 class Alternativa(models.Model):
     # Relación 1 a Muchos: Una pregunta tiene muchas alternativas
     pregunta = models.ForeignKey(Pregunta, related_name='alternativas', on_delete=models.CASCADE)
-    
+
     # Opciones flexibles: Puede tener texto, imagen, o ambos
     texto = models.CharField(max_length=500, blank=True, null=True, help_text="Puede incluir código LaTeX entre $")
     imagen = models.ImageField(upload_to='alternativas/', null=True, blank=True)
-    
+
     # Marcamos cuál es la verdadera
     es_correcta = models.BooleanField(default=False, verbose_name="¿Es la correcta?")
 
@@ -77,14 +78,14 @@ class Alternativa(models.Model):
   #  tema_especifico = models.CharField(max_length=200, help_text="Ej: Inferencias Inmediatas")
    # texto_pregunta = CKEditor5Field('Texto de la Pregunta', config_name='default')
     #imagen = models.ImageField(upload_to='preguntas/', blank=True, null=True)
-    
+
     # Opciones (Simple para empezar)
     #opcion_a = models.CharField(max_length=500)
     #opcion_b = models.CharField(max_length=500)
     #opcion_c = models.CharField(max_length=500)
     #opcion_d = models.CharField(max_length=500)
     #opcion_e = models.CharField(max_length=500)
-    
+
     #respuesta_correcta = models.CharField(
      #   max_length=1,
       #  choices=[('A', 'A'), ('B', 'B'), ('C', 'C'), ('D', 'D'), ('E', 'E')]
@@ -99,12 +100,12 @@ class Intento(models.Model):
     area = models.ForeignKey(Area, on_delete=models.CASCADE)
     fecha_inicio = models.DateTimeField(auto_now_add=True)
     fecha_fin = models.DateTimeField(null=True, blank=True)
-    
+
     # Puntaje final calculado con alta precisión
     puntaje_final = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
-    
+
     # Esto controla si le muestras el PDF detallado o no
-    pagado_reporte = models.BooleanField(default=False) 
+    pagado_reporte = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.estudiante.username} - {self.area} - {self.fecha_inicio.date()}"
@@ -120,6 +121,6 @@ class PerfilEstudiante(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='perfil')
     telefono = models.CharField(max_length=15, blank=True, null=True)
     carrera = models.CharField(max_length=100, help_text="Ej: Ingeniería de Sistemas")
-    
+
     def __str__(self):
         return f"Perfil de {self.user.username}"
