@@ -17,7 +17,7 @@
         position: relative;
         overflow: hidden;
     }
-    
+
     /* Efecto de brillo en la cabecera */
     .ranking-header::after {
         content: '';
@@ -91,7 +91,7 @@
         margin: 0 auto;
         font-size: 1.1rem;
     }
-    
+
     /* Avatares */
     .avatar-circle {
         width: 45px;
@@ -114,7 +114,7 @@
         font-weight: 600;
         font-size: 0.85rem;
     }
-    
+
     .badge-carrera { background-color: #e1f5fe; color: #0288d1; }
     .badge-area { background-color: #f3e5f5; color: #8e24aa; }
     .badge-puntaje { background-color: #e8f5e9; color: #2e7d32; font-family: 'Consolas', monospace; font-size: 1rem; }
@@ -124,12 +124,12 @@
         from { opacity: 0; transform: translateY(20px); }
         to { opacity: 1; transform: translateY(0); }
     }
-    
+
     tbody tr {
         animation: fadeInUp 0.5s ease forwards;
         opacity: 0; /* Inicia invisible */
     }
-    
+
     /* Retraso escalonado para la animación de cada fila */
     tbody tr:nth-child(1) { animation-delay: 0.1s; }
     tbody tr:nth-child(2) { animation-delay: 0.2s; }
@@ -152,7 +152,7 @@
             </div>
         </div>
     </div>
-    
+
     <div class="card-body p-0 bg-light"> <div class="table-responsive p-3">
             <table class="table custom-table align-middle">
                 <thead>
@@ -166,7 +166,7 @@
                 <tbody>
                     {% for intento in ranking %}
                     <tr class="{% if forloop.counter == 1 %}rank-1{% elif forloop.counter == 2 %}rank-2{% elif forloop.counter == 3 %}rank-3{% endif %}">
-                        
+
                         <td class="text-center">
                             {% if forloop.counter == 1 %}
                                 <div class="rank-badge" style="font-size: 24px;">🥇</div>

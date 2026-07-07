@@ -15,7 +15,7 @@
             --gold: #f1c40f;
         }
 
-        body { 
+        body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #eaeaeb 0%, #764ba2 100%);
             min-height: 100vh;
@@ -283,21 +283,21 @@
             <p>Generamos un análisis detallado de tus errores por curso, con estadísticas y recomendaciones personalizadas.</p>
         </div>
 
-        {% if intento.pagado_reporte %}
-            <a href="{% url 'generar_reporte_pdf' intento.id %}" target="_blank" class="btn-action btn-download">
-                📥 Descargar Reporte Detallado (PDF)
+        {% if intento.nivel_acceso > 0 or intento.pagado_reporte %}
+            <a href="{% url 'mis_examenes' %}" class="btn-action btn-download" style="background: linear-gradient(135deg, #27ae60 0%, #1e8449 100%);">
+                📊 Ver Mi Semáforo Académico y Descargar PDFs
             </a>
-            
+
             <div class="status-message">
-                ✅ ¡Acceso concedido! Tu reporte está listo para descargar.
+                ✅ ¡Acceso Desbloqueado! Entra a tu Dashboard para ver tus respuestas y descargar tu material.
             </div>
         {% else %}
-            <a href="{% url 'procesar_pago' intento.id %}" class="btn-action btn-unlock">
-                🔓 Desbloquear Solucionario y Gráficos (S/ 5.00)
+            <a href="{% url 'mis_examenes' %}" class="btn-action btn-unlock" style="background: linear-gradient(135deg, #8b0000 0%, #b22222 100%);">
+                🔓 Desbloquear Mi Semáforo por Cursos y Solucionarios
             </a>
-            
+
             <p class="payment-note">
-                💳 Métodos de pago disponibles: Yape, Plin y transferencia bancaria.
+                💡 Podrás activar el Diagnóstico por S/ 10.00 o el Paquete VIP Solucionario por S/ 25.00 directamente en tu panel.
             </p>
         {% endif %}
 

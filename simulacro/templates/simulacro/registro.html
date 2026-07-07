@@ -1,81 +1,121 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Registro UNSA</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro VILLTECC - Simulacros UNSA</title>
 
-    <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 
     <style>
+        :root {
+            --unsa-red: #8b0000;
+            --unsa-red-light: #b22222;
+            --bg-body: #f4f6f9;
+        }
+
         body {
-            background: linear-gradient(135deg, #f8d7da, #f0f2f5);
+            background-color: var(--bg-body);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 2rem 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        .card {
+        .card-registro {
             border: none;
-            border-radius: 18px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
-            animation: fadeIn 0.6s ease-in-out;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+            animation: slideUp 0.6s ease-out;
         }
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
-        .card-header-custom {
-            background: linear-gradient(135deg, #8b0000, #b22222);
+        /* PANEL IZQUIERDO (Información) */
+        .panel-info {
+            background: linear-gradient(135deg, var(--unsa-red) 0%, var(--unsa-red-light) 100%);
             color: white;
-            border-radius: 18px 18px 0 0;
-            padding: 1.5rem;
-            text-align: center;
+            padding: 3.5rem 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
         }
 
-        .card-header-custom h2 {
-            margin-bottom: 0;
-            font-weight: 700;
+        .info-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid #ffd700;
         }
 
-        .form-control {
+        /* PANEL DERECHO (Formulario) */
+        .panel-form {
+            padding: 3.5rem;
+            background-color: #ffffff;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 0.4rem;
+            font-size: 0.9rem;
+        }
+
+        /* Estilos generales para los inputs y selects renderizados por Django */
+        .panel-form input, .panel-form select {
+            width: 100%;
             border-radius: 10px;
-            padding: 0.65rem 0.75rem;
-        }
-
-        .form-control:focus {
-            border-color: #8b0000;
-            box-shadow: 0 0 0 0.15rem rgba(139, 0, 0, 0.25);
-        }
-
-        .btn-unsa {
-            background: linear-gradient(135deg, #8b0000, #b22222);
-            color: white;
-            font-weight: bold;
-            border-radius: 12px;
-            padding: 0.6rem;
+            padding: 0.7rem 1rem;
+            border: 1px solid #dee2e6;
+            background-color: #f8f9fa;
             transition: all 0.3s ease;
         }
 
-        .btn-unsa:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(139, 0, 0, 0.4);
+        .panel-form input:focus, .panel-form select:focus {
+            border-color: var(--unsa-red);
+            background-color: #fff;
+            box-shadow: 0 0 0 0.2rem rgba(139, 0, 0, 0.1);
+            outline: none;
+        }
+
+        .btn-registro {
+            background: linear-gradient(135deg, var(--unsa-red) 0%, var(--unsa-red-light) 100%);
+            color: white;
+            font-weight: bold;
+            border-radius: 12px;
+            padding: 0.9rem;
+            border: none;
+            transition: all 0.3s;
+            font-size: 1.1rem;
+        }
+
+        .btn-registro:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(139, 0, 0, 0.3);
             color: white;
         }
 
-        .footer-text a {
-            color: #8b0000;
-            font-weight: 600;
+        .link-login {
+            color: var(--unsa-red);
+            font-weight: 700;
             text-decoration: none;
         }
 
-        .footer-text a:hover {
+        .link-login:hover {
             text-decoration: underline;
+        }
+
+        @media (max-width: 991px) {
+            .panel-form { padding: 2.5rem; }
         }
     </style>
 </head>
@@ -83,60 +123,73 @@
 
 <div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-6 col-lg-5">
-            <div class="card">
-                
-                <!-- HEADER -->
-                <div class="card-header-custom">
-                    <i class="bi bi-person-plus-fill fs-1"></i>
-                    <h2 class="mt-2">Crear Cuenta</h2>
-                    <p class="mb-0 small opacity-75">Registro de usuario al sistema</p>
-                </div>
+        <div class="col-xl-11">
+            <div class="card card-registro">
+                <div class="row g-0">
+                    
+                    <div class="col-lg-5 panel-info">
+                        <div class="text-center mb-4">
+                            <img src="{% static 'img/Logo.png' %}" alt="VILLTECC" height="90" class="rounded-3 shadow-sm bg-white p-2">
+                        </div>
+                        <h2 class="fw-bold mb-4">¡Prepárate para el Éxito!</h2>
+                        
+                        <div class="info-item">
+                            <h6 class="fw-bold text-warning mb-1"><i class="bi bi-shield-lock-fill me-2"></i>Seguridad con tu DNI</h6>
+                            <p class="small mb-0">Tu DNI será tu usuario único. Esto evita cuentas duplicadas y asegura que tus resultados sean privados.</p>
+                        </div>
 
-                <!-- BODY -->
-                <div class="card-body p-4">
-                    <form method="post">
-                        {% csrf_token %}
+                        <div class="info-item">
+                            <h6 class="fw-bold text-warning mb-1"><i class="bi bi-graph-up-arrow me-2"></i>Reporte Diagnóstico</h6>
+                            <p class="small mb-0">Usamos tus datos para generar reportes en PDF y medir tus fortalezas por cada curso.</p>
+                        </div>
 
-                        {% for field in form %}
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">
-                                    <i class="bi bi-dot"></i> {{ field.label }}
-                                </label>
+                        <div class="info-item">
+                            <h6 class="fw-bold text-warning mb-1"><i class="bi bi-mortarboard-fill me-2"></i>Ranking por Carrera</h6>
+                            <p class="small mb-0">Al elegir tu carrera correctamente, te comparamos solo con tus competidores reales en la UNSA.</p>
+                        </div>
+                    </div>
 
-                                <input 
-                                    type="{{ field.field.widget.input_type }}"
-                                    name="{{ field.name }}"
-                                    class="form-control"
-                                    {% if field.value %}value="{{ field.value }}"{% endif %}
-                                    {% if field.field.required %}required{% endif %}
-                                >
+                    <div class="col-lg-7 panel-form">
+                        <h3 class="fw-bold mb-1">Crea tu cuenta VILLTECC</h3>
+                        <p class="text-muted mb-4">Ingresa tus datos oficiales para el sistema.</p>
 
-                                {% if field.help_text %}
-                                    <small class="text-muted">{{ field.help_text }}</small>
-                                {% endif %}
+                        <form method="post">
+                            {% csrf_token %}
 
-                                {% for error in field.errors %}
-                                    <div class="text-danger small mt-1">{{ error }}</div>
+                            <div class="row g-3">
+                                {% for field in form %}
+                                    <div class="{% if field.name == 'username' or field.name == 'telefono' %}col-md-6{% else %}col-12{% endif %}">
+                                        <label class="form-label">
+                                            {{ field.label }}
+                                        </label>
+                                        
+                                        {{ field }}
+
+                                        {% if field.help_text %}
+                                            <div class="form-text small">{{ field.help_text }}</div>
+                                        {% endif %}
+
+                                        {% for error in field.errors %}
+                                            <div class="text-danger small fw-bold mt-1">
+                                                <i class="bi bi-exclamation-circle-fill me-1"></i>{{ error }}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
                                 {% endfor %}
                             </div>
-                        {% endfor %}
 
-                        <button type="submit" class="btn btn-unsa w-100 mt-3">
-                            <i class="bi bi-check-circle-fill"></i> Registrarme
-                        </button>
-                    </form>
+                            <button type="submit" class="btn btn-registro w-100 mt-4">
+                                <i class="bi bi-person-plus-fill me-2"></i> Registrarme e Iniciar Preparación
+                            </button>
+                        </form>
 
-                    <div class="text-center mt-4 footer-text">
-                        <small>
-                            ¿Ya tienes cuenta?
-                            <a href="{% url 'login' %}">
-                                Inicia sesión aquí
-                            </a>
-                        </small>
+                        <div class="text-center mt-4 border-top pt-3">
+                            <span class="text-muted">¿Ya tienes cuenta?</span> 
+                            <a href="{% url 'login' %}" class="link-login ms-1">Inicia sesión aquí</a>
+                        </div>
                     </div>
-                </div>
 
+                </div>
             </div>
         </div>
     </div>

@@ -44,13 +44,24 @@ class MatrizPeso(models.Model):
 class Pregunta(models.Model):
     asignatura = models.ForeignKey('Asignatura', on_delete=models.CASCADE)
     tema_especifico = models.CharField(max_length=200, help_text="Ej: Ecuaciones Diferenciales")
-
+    etiqueta = models.CharField(max_length=50, default='SIMULACRO_1')
     # El editor profesional para el enunciado (Texto + Fórmulas)
     texto_pregunta = CKEditor5Field('Texto de la Pregunta', config_name='default')
 
     # Imagen opcional para la pregunta (ej: un gráfico grande)
     imagen = models.ImageField(upload_to='preguntas/', null=True, blank=True)
-
+    solucion_texto = CKEditor5Field(
+        'Explicación / Solucionario', 
+        config_name='default', 
+        blank=True, 
+        null=True
+    )
+    solucion_imagen = models.ImageField(
+        upload_to='soluciones/', 
+        null=True, 
+        blank=True, 
+        verbose_name="Foto de resolución a mano (Opcional)"
+    )
     def __str__(self):
         return f"{self.asignatura} - {self.tema_especifico}"
 
@@ -100,13 +111,22 @@ class Intento(models.Model):
     area = models.ForeignKey(Area, on_delete=models.CASCADE)
     fecha_inicio = models.DateTimeField(auto_now_add=True)
     fecha_fin = models.DateTimeField(null=True, blank=True)
-
+    reporte_pdf = models.FileField(upload_to='reportes_pdf/', null=True, blank=True)
     # Puntaje final calculado con alta precisión
     puntaje_final = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
 
     # Esto controla si le muestras el PDF detallado o no
     pagado_reporte = models.BooleanField(default=False)
-
+    NIVELES_ACCESO = [
+        (0, 'Nivel 0: Gratis (Solo Nota Final)'),
+        (1, 'Nivel 1: Diagnóstico S/ 10 (Semáforo + Reporte PDF)'),
+        (2, 'Nivel 2: VIP S/ 25 (Todo + Solucionario PDF)'),
+    ]
+    nivel_acceso = models.IntegerField(
+        choices=NIVELES_ACCESO, 
+        default=0, 
+        verbose_name="Nivel de Desbloqueo"
+    )
     def __str__(self):
         return f"{self.estudiante.username} - {self.area} - {self.fecha_inicio.date()}"
 
@@ -114,7 +134,7 @@ class Intento(models.Model):
 class RespuestaDetalle(models.Model):
     intento = models.ForeignKey(Intento, related_name='respuestas', on_delete=models.CASCADE)
     pregunta = models.ForeignKey(Pregunta, on_delete=models.CASCADE)
-    opcion_marcada = models.CharField(max_length=1, blank=True, null=True) # Puede dejarla en blanco
+    opcion_marcada = models.CharField(max_length=200, blank=True, null=True) # Puede dejarla en blanco
     es_correcta = models.BooleanField(default=False)
     # NUEVO MODELO: PERFIL DEL ESTUDIANTE
 class PerfilEstudiante(models.Model):

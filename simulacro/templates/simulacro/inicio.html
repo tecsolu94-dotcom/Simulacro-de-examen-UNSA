@@ -4,356 +4,366 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simulacro UNSA 2025</title>
+    <title>VILLTECC | Simulador Oficial UNSA</title>
     <link rel="shortcut icon" type="image/png" href="{% static 'img/Logo.png' %}"/>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
     <style>
-        .brand-box {
-    background: white;
-    border-radius: 12px;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
-    padding: 26px 32px;
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    max-width: 890px;
-    margin: 0 auto 25px auto;
-    border-left: 5px solid var(--unsa-red);
-    transition: transform 0.3s, box-shadow 0.3s;
-}
-
-.brand-box:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 25px rgba(0,0,0,0.18);
-}
-
-.brand-logo {
-    width: 130px;
-    height: 130px;
-    border-radius: 60%;
-    object-fit: cover;
-    background: black;
-    padding: 5px;
-}
-
-.brand-text {
-    text-align: left;
-}
-
-.brand-text strong {
-    color: var(--unsa-dark);
-    font-size: 20px;
-    letter-spacing: 0.5px;
-}
-
-.brand-text span {
-    display: block;
-    color: #6c757d;
-    font-size: 17px;
-}
-
         :root {
             --unsa-red: #8b0000;
-            --unsa-dark: #2c3e50;
-            --hover-red: #e74c3c;
+            --unsa-red-light: #a51313;
+            --unsa-dark: #1e293b;
+            --bg-light: #f8fafc;
         }
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            background-color: var(--bg-light);
             min-height: 100vh;
-            padding: 30px 15px;
+            color: #334155;
         }
 
-        .main-container {
-            max-width: 900px;
-            margin: 0 auto;
-        }
-
-        .header-nav {
+        /* --- NAVBAR Y MENÚ VENTANILLA DE USUARIO --- */
+        .navbar-villtecc {
             background: white;
-            padding: 15px 25px;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-            margin-bottom: 25px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .user-info {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .logout-btn {
-            background: none;
-            border: none;
-            color: var(--hover-red);
-            cursor: pointer;
-            text-decoration: underline;
-            font-size: 14px;
-            padding: 5px 10px;
-            transition: all 0.3s;
-        }
-
-        .logout-btn:hover {
-            color: var(--unsa-red);
-            transform: scale(1.05);
-        }
-
-        .auth-links a {
-            color: var(--unsa-dark);
-            text-decoration: none;
-            margin: 0 8px;
-            font-weight: 500;
-            transition: color 0.3s;
-        }
-
-        .auth-links a:hover {
-            color: var(--hover-red);
-        }
-
-        .promo-card {
-            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-            overflow: hidden;
-            margin-bottom: 30px;
-            transition: transform 0.3s;
-        }
-
-        .promo-card:hover {
-            transform: translateY(-5px);
-        }
-
-        .promo-body {
-            padding: 30px;
-            display: flex;
-            align-items: center;
-            justify-content: space-around;
-            flex-wrap: wrap;
-            gap: 20px;
-        }
-
-        .promo-section {
-            text-align: center;
-        }
-
-        .promo-title {
-            color: #6c757d;
-            font-size: 16px;
-            margin-bottom: 5px;
-        }
-
-        .promo-main {
-            color: var(--unsa-red);
-            font-size: 32px;
-            font-weight: bold;
-            margin: 0;
-        }
-
-        .separator {
-            font-size: 48px;
-            color: #dee2e6;
-            font-weight: 300;
-        }
-
-        .academy-logo {
-            max-height: 70px;
-            margin: 10px 0;
-        }
-
-        .academy-name {
-            color: var(--unsa-dark);
-            font-weight: bold;
-            font-size: 18px;
-            margin-top: 10px;
-        }
-
-        .promo-footer {
-            background: linear-gradient(135deg, #ffc107 0%, #ffb300 100%);
-            color: #000;
-            text-align: center;
-            padding: 15px;
-            font-weight: bold;
-            font-size: 16px;
-        }
-
-        .content-card {
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
-            padding: 40px;
-        }
-
-        .main-title {
-            color: var(--unsa-red);
-            font-size: 36px;
-            font-weight: bold;
-            margin-bottom: 15px;
-        }
-
-        .subtitle {
-            color: #6c757d;
-            font-size: 16px;
-            margin-bottom: 35px;
-            line-height: 1.6;
-        }
-
-        .btn-area {
-            display: block;
-            width: 100%;
-            padding: 18px 25px;
-            margin: 15px 0;
-            font-size: 18px;
-            font-weight: 600;
-            color: white;
-            background: linear-gradient(135deg, var(--unsa-dark) 0%, #34495e 100%);
-            text-decoration: none;
-            border-radius: 10px;
-            border: none;
-            transition: all 0.3s;
-            box-shadow: 0 4px 12px rgba(44, 62, 80, 0.3);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .btn-area::before {
-            content: '';
-            position: absolute;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            padding: 12px 0;
+            position: sticky;
             top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(135deg, var(--hover-red) 0%, #c0392b 100%);
-            transition: left 0.3s;
-            z-index: 0;
+            z-index: 1000;
         }
 
-        .btn-area:hover::before {
-            left: 0;
+        .user-pill {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 6px 16px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            color: var(--unsa-dark);
         }
 
-        .btn-area span {
+        .user-pill:hover {
+            background: #e2e8f0;
+        }
+
+        .user-avatar {
+            background: var(--unsa-red);
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .dropdown-menu-custom {
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border-radius: 16px;
+            padding: 15px;
+            min-width: 250px;
+        }
+
+        /* --- HERO PRINCIPAL VILLTECC --- */
+        .hero-banner {
+            background: linear-gradient(135deg, var(--unsa-dark) 0%, #0f172a 100%);
+            color: white;
+            border-radius: 24px;
+            padding: 50px 30px;
+            margin: 30px 0 40px 0;
             position: relative;
-            z-index: 1;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(15, 23, 42, 0.2);
         }
 
-        .btn-area:hover {
+        .hero-banner::after {
+            content: "";
+            position: absolute;
+            top: -50px;
+            right: -50px;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(139,0,0,0.4) 0%, rgba(0,0,0,0) 70%);
+            border-radius: 50%;
+        }
+
+        .hero-logo {
+            width: 90px;
+            height: 90px;
+            border-radius: 20px;
+            object-fit: cover;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            border: 3px solid rgba(255,255,255,0.1);
+        }
+
+        /* --- BOTONES DE ÁREA GIGANTES --- */
+        .area-card {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 28px 25px;
+            text-decoration: none;
+            color: var(--unsa-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .area-card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 8px;
+            height: 100%;
+            background: var(--unsa-red);
+            transition: width 0.3s ease;
+        }
+
+        .area-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(139, 0, 0, 0.12);
+            border-color: var(--unsa-red);
+        }
+
+        .area-card:hover::before {
+            width: 14px;
+        }
+
+        .area-icon {
+            font-size: 2.2rem;
+            color: var(--unsa-red);
+            background: #fff1f2;
+            width: 65px;
+            height: 65px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* --- SECCIÓN INFORMATIVA INFERIOR --- */
+        .info-section {
+            margin-top: 60px;
+            padding-top: 50px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .feature-box {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            height: 100%;
+            border: 1px solid #f1f5f9;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            transition: transform 0.2s;
+        }
+
+        .feature-box:hover {
             transform: translateY(-3px);
-            box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
         }
 
-        .no-areas {
-            text-align: center;
-            padding: 40px;
-            color: #6c757d;
-            font-style: italic;
-        }
-
-        @media (max-width: 768px) {
-            .promo-body {
-                flex-direction: column;
-            }
-
-            .separator {
-                display: none;
-            }
-
-            .main-title {
-                font-size: 28px;
-            }
-
-            .header-nav {
-                flex-direction: column;
-                gap: 15px;
-            }
+        .feature-icon {
+            font-size: 2rem;
+            color: var(--unsa-red);
+            margin-bottom: 15px;
+            display: inline-block;
         }
     </style>
 </head>
 <body>
-    <div class="main-container">
-        <!-- Header con navegación -->
-        <div class="header-nav">
-            <div class="logo-section">
-                <strong>🎓 Simulacro UNSA</strong>
-            </div>
-            <div class="user-info">
+
+    <!-- NAVBAR CON CABECERA AMPLIADA Y MENÚ DESPLEGABLE EN ESQUINA -->
+    <nav class="navbar-villtecc py-3">
+        <div class="container d-flex justify-content-between align-items-center">
+            
+            <!-- MARCA LOGO IZQUIERDA (MÁS GRANDE Y NOTORIA) -->
+            <a href="{% url 'inicio' %}" class="text-decoration-none d-flex align-items-center gap-3">
+                <img src="{% static 'img/Logo.png' %}" alt="Logo VILLTECC" style="height: 55px; width: 55px; object-fit: cover;" class="rounded-3 shadow">
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bolder text-dark tracking-wide" style="font-size: 1.6rem; letter-spacing: -0.5px;">VILLTECC</span>
+                        <span class="badge bg-danger px-2 py-1" style="font-size: 0.8rem;">UNSA</span>
+                    </div>
+                    <span class="d-block text-muted fw-semibold" style="font-size: 0.8rem; margin-top: -4px;">Simulador Oficial de Admisión</span>
+                </div>
+            </a>
+
+            <!-- VENTANILLA DE USUARIO DERECHA (MÁS GRANDE) -->
+            <div>
                 {% if user.is_authenticated %}
-                    <span>Hola, <strong>{{ user.username }}</strong></span>
-                    <form action="{% url 'logout' %}" method="post" style="display:inline; margin: 0;">
-                        {% csrf_token %}
-                        <button type="submit" class="logout-btn">Cerrar Sesión</button>
-                    </form>
+                    <div class="dropdown">
+                        <div class="user-pill dropdown-toggle py-2 px-3 shadow-sm" data-bs-toggle="dropdown" aria-expanded="false" style="border-width: 2px;">
+                            <div class="user-avatar" style="width: 38px; height: 38px; font-size: 1.1rem;">
+                                {{ user.username|make_list|first|upper }}
+                            </div>
+                            <div class="d-none d-md-block text-start ms-1" style="line-height: 1.2;">
+                                <span class="d-block fw-bold text-dark" style="font-size: 1rem;">{{ user.first_name|default:user.username }}</span>
+                                <span class="text-muted fw-semibold" style="font-size: 0.8rem;">Postulante <i class="bi bi-chevron-down ms-1"></i></span>
+                            </div>
+                        </div>
+
+                        <!-- LA VENTANITA DESPLEGABLE -->
+                        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-custom mt-2">
+                            <li class="px-3 py-2 border-bottom mb-2">
+                                <small class="text-muted d-block">Postulante logueado:</small>
+                                <strong class="text-dark d-block fs-6">{{ user.first_name }} {{ user.last_name }}</strong>
+                                <span class="badge bg-secondary mt-1">DNI: {{ user.username }}</span>
+                                {% if user.perfil.carrera %}
+                                    <div class="small text-danger mt-1 fw-semibold"><i class="bi bi-mortarboard-fill me-1"></i> {{ user.perfil.carrera }}</div>
+                                {% endif %}
+                            </li>
+                            <li>
+                                <a class="dropdown-item py-2 fw-bold text-dark rounded-2" href="{% url 'mis_examenes' %}">
+                                    <i class="bi bi-bar-chart-fill text-danger me-2"></i> Mis Notas y Semáforo
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form action="{% url 'logout' %}" method="post" class="m-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item py-2 fw-bold text-danger rounded-2">
+                                        <i class="bi bi-box-arrow-right me-2"></i> Cerrar Sesión
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
                 {% else %}
-                    <div class="auth-links">
-                        <a href="{% url 'login' %}">Iniciar Sesión</a>
-                        <span>|</span>
-                        <a href="{% url 'registro' %}">Registrarse</a>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'login' %}" class="btn btn-outline-dark fw-bold px-4 py-2 rounded-pill">Ingresar</a>
+                        <a href="{% url 'registro' %}" class="btn btn-danger fw-bold px-4 py-2 rounded-pill shadow-sm" style="background-color: var(--unsa-red);">Registrarse</a>
                     </div>
                 {% endif %}
             </div>
-        </div>
-        <div class="brand-box">
-        <img src="{% static 'img/Logo.png' %}" alt="VILLTECC" class="brand-logo">
-        <div class="brand-text">
-        <strong>VILLTECC presenta</strong>
-        <span>Sistema de Evaluación Académica Digital</span>
-        </div>
-        </div>
 
+        </div>
+    </nav>
 
-        <!-- Card promocional -->
-        <div class="promo-card">
-            <div class="promo-body">
-                <div class="promo-section">
-                    <h5 class="promo-title">Simulacro Oficial</h5>
-                    <h2 class="promo-main">UNSA 2026</h2>
+    <!-- CONTENEDOR CENTRAL -->
+    <div class="container max-w-lg" style="max-width: 960px;">
+        
+        <!-- HERO BANNER DE VILLTECC -->
+        <div class="hero-banner">
+            <div class="row align-items-center">
+                <div class="col-md-8 text-center text-md-start mb-4 mb-md-0">
+                    <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-3">
+                        <i class="bi bi-cpu-fill me-1"></i> Tecnología de Evaluación Inteligente
+                    </span>
+                    <h1 class="fw-bold mb-3 display-6">Simulador de Admisión <span class="text-warning">VILLTECC</span></h1>
+                    <p class="text-white-50 fs-6 mb-0 pe-md-4">
+                        Entrena con preguntas reales calibradas bajo la norma oficial <strong>RCU N° 0220-2024</strong>. Medición de puntaje de alta precisión con 7 decimales y diagnóstico de debilidades por curso.
+                    </p>
                 </div>
-
-                <div class="separator">✖</div>
-
-                <div class="promo-section">
-                    <p class="small text-muted mb-2">Con el respaldo de:</p>
-                    <img src="{% static 'img/logo_academia.png' %}" alt="Academia Éxito" class="academy-logo">
-                    <h5 class="academy-name">ACADEMIA "HARPER"</h5>
+                <div class="col-md-4 text-center">
+                    <img src="{% static 'img/Logo.png' %}" alt="VILLTECC" class="hero-logo">
+                    <div class="mt-2 text-white-50 small fw-bold">100% Exclusivo VILLTECC</div>
                 </div>
             </div>
-            <div class="promo-footer">
-                🏆 ¡Obtén más de 15 puntos y participa por una BECA COMPLETA! 🏆 <br>
-                🏆 ¡Obtén más de 15 puntos y participa por MEDIA BECA! 🏆<br>
-                🏆 ¡Obtén más de 15 puntos y participa por DESCUENTOS!
-            </div>
         </div>
 
-        <!-- Contenido principal -->
-        <div class="content-card">
-            <h1 class="main-title text-center">Simulacro de Admisión UNSA</h1>
-            <p class="subtitle text-center">
-                Selecciona el área a la que postulas para iniciar el examen con los pesos oficiales según RCU N° 0220-2024.
-                Prepárate con preguntas reales y conoce tu nivel antes del examen.
-            </p>
+        <!-- SECCIÓN DE SELECCIÓN DE ÁREA -->
+        <div class="text-center mb-4">
+            <h2 class="fw-bold text-dark">Selecciona tu Área de Postulación</h2>
+            <p class="text-muted">Elige el canal al que postulas para iniciar un simulacro con el tiempo y pesos exactos</p>
+        </div>
 
-            <div style="margin-top: 30px;">
-                {% for area in areas %}
-                    <a href="{% url 'realizar_examen' area.id %}" class="btn-area">
-
-                        <span>📚 Área: {{ area.get_nombre_display }}</span>
-
+        <div class="row g-4 mb-5">
+            {% for area in areas %}
+                <div class="col-md-6">
+                    <a href="{% url 'realizar_examen' area.id %}" class="area-card shadow-sm">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="area-icon">
+                                {% if area.nombre == 'ING' %} <i class="bi bi-gear-wide-connected"></i>
+                                {% elif area.nombre == 'BIO' %} <i class="bi bi-heart-pulse-fill"></i>
+                                {% elif area.nombre == 'SOC' %} <i class="bi bi-globe-americas"></i>
+                                {% else %} <i class="bi bi-journal-check"></i> {% endif %}
+                            </div>
+                            <div class="text-start">
+                                <h4 class="fw-bold mb-1">{{ area.get_nombre_display }}</h4>
+                                <span class="text-muted small d-block">Simulación oficial con temporizador</span>
+                            </div>
+                        </div>
+                        <div class="fs-3 text-danger"><i class="bi bi-arrow-right-circle-fill"></i></div>
                     </a>
-                {% empty %}
-                    <div class="no-areas">
-                        <p>⚠️ No hay áreas configuradas.</p>
-                        <p>Por favor, ingresa al panel de administración para crear las áreas de examen.</p>
+                </div>
+            {% empty %}
+                <div class="col-12 text-center p-5 bg-white rounded-4 shadow-sm border">
+                    <i class="bi bi-exclamation-triangle-fill fs-1 text-warning d-block mb-3"></i>
+                    <h4 class="fw-bold">Aún no hay exámenes habilitados</h4>
+                    <p class="text-muted mb-0">El equipo técnico de VILLTECC está cargando el banco de preguntas. Regresa pronto.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- =========================================================
+             NUEVA SECCIÓN INFORMATIVA: ¿DE QUÉ SIRVE ENTRENAR AQUÍ?
+             ========================================================= -->
+        <div class="info-section">
+            <div class="text-center mb-5">
+                <span class="text-danger fw-bold text-uppercase small tracking-wider">Metodología VILLTECC</span>
+                <h3 class="fw-bold mt-1">¿Por qué nuestro simulador te asegura el ingreso?</h3>
+            </div>
+
+            <div class="row g-4 mb-5">
+                <!-- Beneficio 1 -->
+                <div class="col-md-4">
+                    <div class="feature-box">
+                        <i class="bi bi-calculator-fill feature-icon"></i>
+                        <h5 class="fw-bold">Precisión Algorítmica</h5>
+                        <p class="text-muted small mb-0">
+                            No usamos puntajes simples. Aplicamos la matriz exacta de 7 decimales de la UNSA (RCU N° 0220-2024), donde cada curso pesa diferente según tu área.
+                        </p>
                     </div>
-                {% endfor %}
+                </div>
+
+                <!-- Beneficio 2 -->
+                <div class="col-md-4">
+                    <div class="feature-box">
+                        <i class="bi bi-traffic-light feature-icon"></i>
+                        <h5 class="fw-bold">Semáforo de Diagnóstico</h5>
+                        <p class="text-muted small mb-0">
+                            Al finalizar, el sistema clasifica tus cursos en Verde (Dominado), Amarillo (Repaso) y Rojo (Peligro) para que sepas exactamente en qué enfocarte.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Beneficio 3 -->
+                <div class="col-md-4">
+                    <div class="feature-box">
+                        <i class="bi bi-file-earmark-lock2-fill feature-icon"></i>
+                        <h5 class="fw-bold">Solucionarios Paso a Paso</h5>
+                        <p class="text-muted small mb-0">
+                            Descarga reportes PDF exclusivos y accede a la explicación completa de cada ejercicio para no volver a cometer el mismo error en el examen real.
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
+
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <footer class="text-center py-4 mt-5 text-muted small border-top bg-white">
+        © 2026 <strong>VILLTECC</strong> - Dirección de Tecnología y Desarrollo de Software. Todos los derechos reservados.
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle con Popper (Esencial para que abra la ventanilla de usuario) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

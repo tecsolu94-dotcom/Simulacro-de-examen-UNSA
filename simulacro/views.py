@@ -20,7 +20,10 @@ from django.contrib.auth.decorators import login_required # <--- El candado
 from datetime import timedelta
 from django.utils.dateparse import parse_datetime # Para leer la fecha de la sesión
 import qrcode
+from django.http import FileResponse
 from .models import Alternativa
+from django.core.files.base import ContentFile
+import random
 from django.http import HttpResponse
 matplotlib.use('Agg')
 
@@ -72,12 +75,12 @@ def realizar_examen(request, area_id):
     # ---------------------------------------------------------
     if request.method == 'POST':
         puntaje_total = Decimal('0.0000000')
-        
+
         # --- AQUÍ ESTÁ EL CAMBIO QUE PEDISTE ---
         # Si es Extraordinario, NO hay penalidad (0.00).
         # Si es otro (Ingenierías, etc.), se mantiene tu penalidad de 0.102.
         if area_seleccionada.nombre == 'EXT':
-             penalidad = Decimal('0.00') 
+             penalidad = Decimal('0.00')
         else:
              penalidad = Decimal('0.102')
 
@@ -160,13 +163,20 @@ def realizar_examen(request, area_id):
     configuraciones = MatrizPeso.objects.filter(area=area_seleccionada)
     preguntas_examen = []
 
-    for config in configuraciones:
-        # Nota: Esto trae preguntas aleatorias CADA VEZ que refresca si no tienes cuidado.
-        # Para producción, deberías guardar las preguntas asignadas al intento o usar la sesión.
-        # Por ahora lo dejamos como está en tu lógica original.
-        preguntas = Pregunta.objects.filter(asignatura=config.asignatura).order_by('?')[:config.cantidad_preguntas]
-        preguntas_examen.extend(preguntas)
+    # Definimos qué etiqueta queremos usar para este examen
+    ETIQUETA_ACTUAL = 'SIMULACRO_1'  # <--- CAMBIA ESTO PARA CADA EXAMEN NUEVO
 
+    for config in configuraciones:
+        # AHORA FILTRAMOS TAMBIÉN POR LA ETIQUETA:
+        preguntas = Pregunta.objects.filter(
+            asignatura=config.asignatura,
+            etiqueta=ETIQUETA_ACTUAL  # <--- El filtro mágico
+        ).order_by('?')[:config.cantidad_preguntas]
+
+        preguntas_examen.extend(preguntas)
+ # --- AGREGA ESTA LÍNEA AQUÍ ---
+    random.shuffle(preguntas_examen)
+    # ------------------------------
     contexto = {
         'area': area_seleccionada,
         'preguntas': preguntas_examen,
@@ -183,29 +193,45 @@ def procesar_pago(request, intento_id):
 # 3. GENERADOR DE REPORTE PDF (EL PRODUCTO PREMIUM)
 @login_required
 def generar_reporte_pdf(request, intento_id):
-    # 1. Obtener datos (AQUÍ DEFINES LA VARIABLE 'intento_actual')
+    # 1. Obtener datos
     intento_actual = get_object_or_404(Intento, id=intento_id)
 
-    # 2. Candado de Dueño (Privacidad)
-    # CORRECCIÓN: Usamos 'intento_actual', NO 'Intento'
+    # 2. Candado de Dueño (Privacidad) y Superusuario
     if intento_actual.estudiante != request.user and not request.user.is_superuser:
         return redirect('inicio')
 
-    # 3. CANDADO DE PAGO (Negocio)
-    # CORRECCIÓN: Verificamos si ESTE intento específico está pagado
-    # Agregué 'and not request.user.is_superuser' para que tú (admin) puedas descargarlo sin pagar para probar.
+    # 3. Candado de Pago (El Admin siempre pasa gratis)
     if not intento_actual.pagado_reporte and not request.user.is_superuser:
-        # CORRECCIÓN: Usamos el ID de la variable, no de la clase
         return redirect('procesar_pago', intento_id=intento_actual.id)
 
-    # 4. Llamar a la función utilitaria
-    pdf_buffer = generar_pdf_diagnostico(intento_actual)
+    # --- LÓGICA MAESTRA (AQUÍ ESTÁ EL CAMBIO) ---
 
-    # 5. Devolver la respuesta HTTP
-    response = HttpResponse(pdf_buffer, content_type='application/pdf')
-    # Opcional: Esto hace que se descargue con nombre bonito en vez de abrirse
-    response['Content-Disposition'] = f'attachment; filename="Reporte_Harper_{intento_actual.id}.pdf"'
-    return response
+    # CASO A: ¿Ya existe el PDF guardado?
+    # (Si tú le diste clic antes, o el alumno entra por 2da vez)
+    if intento_actual.reporte_pdf:
+        # ¡Velocidad pura! Entregamos el archivo guardado sin procesar nada.
+        return FileResponse(
+            intento_actual.reporte_pdf.open('rb'),
+            as_attachment=True,
+            filename=f"Reporte_Harper_{intento_actual.id}.pdf"
+        )
+
+    # CASO B: Es la primera vez (Generación)
+    # Aquí es donde tu servidor trabaja y usa ReportLab (utils.py)
+
+    # 4. Llamar a la función utilitaria (que devuelve el buffer)
+    buffer = generar_pdf_diagnostico(intento_actual)
+
+    # 5. GUARDADO AUTOMÁTICO EN BASE DE DATOS
+    nombre_archivo = f"Reporte_Harper_{intento_actual.id}.pdf"
+
+    # Guardamos el contenido del buffer en tu modelo 'Intento'
+    # .getvalue() saca los bytes crudos de la memoria para guardarlos en disco
+    intento_actual.reporte_pdf.save(nombre_archivo, ContentFile(buffer.getvalue()))
+    intento_actual.save()
+
+    # 6. Devolver el archivo recién creado
+    return FileResponse(buffer, as_attachment=True, filename=nombre_archivo)
 @login_required
 def ver_resultado(request, intento_id):
     # Busca el intento y asegura que sea del usuario logueado
@@ -287,4 +313,139 @@ def generar_qr_whatsapp(request, intento_id):
 
     response = HttpResponse(content_type="image/png")
     img.save(response, "PNG")
+    return response
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render
+from .models import Intento, RespuestaDetalle
+
+@login_required
+def mis_examenes(request):
+    # 1. Buscamos todos los exámenes que ha dado el alumno logueado, del más reciente al más antiguo
+    intentos = Intento.objects.filter(estudiante=request.user).order_by('-fecha_inicio')
+    
+    historial_procesado = []
+
+    for intento in intentos:
+        info_intento = {
+            'intento': intento,
+            'semaforo': {'verdes': [], 'amarillos': [], 'rojos': []},
+            'total_preguntas': 0,
+            'aciertos': 0
+        }
+
+        # 2. Solo calculamos el semáforo si el alumno pagó el Nivel 1 (Diagnóstico S/10) o Nivel 2 (VIP S/25)
+        if intento.nivel_acceso >= 1 or intento.pagado_reporte:
+            respuestas = RespuestaDetalle.objects.filter(intento=intento)
+            info_intento['total_preguntas'] = respuestas.count()
+            info_intento['aciertos'] = respuestas.filter(es_correcta=True).count()
+
+            # Agrupamos los aciertos por curso (Asignatura)
+            cursos_stats = {}
+            for resp in respuestas:
+                curso_nombre = resp.pregunta.asignatura.nombre
+                if curso_nombre not in cursos_stats:
+                    cursos_stats[curso_nombre] = {'total': 0, 'correctas': 0}
+                
+                cursos_stats[curso_nombre]['total'] += 1
+                if resp.es_correcta:
+                    cursos_stats[curso_nombre]['correctas'] += 1
+
+            # 3. Clasificamos cada curso en el Semáforo según su % de éxito
+            for curso, stats in cursos_stats.items():
+                porcentaje = (stats['correctas'] / stats['total']) * 100 if stats['total'] > 0 else 0
+                item_curso = {'nombre': curso, 'porcentaje': round(porcentaje, 1)}
+
+                if porcentaje >= 70:
+                    info_intento['semaforo']['verdes'].append(item_curso)
+                elif porcentaje >= 40:
+                    info_intento['semaforo']['amarillos'].append(item_curso)
+                else:
+                    info_intento['semaforo']['rojos'].append(item_curso)
+
+        historial_procesado.append(info_intento)
+
+    return render(request, 'simulacro/mis_examenes.html', {'historial': historial_procesado})
+import os
+from django.conf import settings
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.utils.html import strip_tags
+from reportlab.lib.pagesizes import letter
+from reportlab.lib import colors
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Image
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from .models import Intento, RespuestaDetalle
+
+@login_required
+def descargar_solucionario_pdf(request, intento_id):
+    # 1. Validamos que el examen exista y pertenezca al estudiante
+    intento = get_object_or_404(Intento, id=intento_id, estudiante=request.user)
+
+    # 2. Blindaje de Seguridad: Solo Nivel 2 (VIP S/ 25) puede descargarlo
+    if intento.nivel_acceso < 2:
+        return HttpResponse("⚠️ Acceso denegado. Debes adquirir el Paquete VIP (S/ 25.00) en tu Dashboard para descargar el solucionario.", status=403)
+
+    # 3. Configuración del archivo HTTP para que el navegador lo descargue
+    response = HttpResponse(content_type='application/pdf')
+    nombre_archivo = f"Solucionario_UNSA_{intento.area.nombre}_{request.user.username}.pdf"
+    response['Content-Disposition'] = f'attachment; filename="{nombre_archivo}"'
+
+    doc = SimpleDocTemplate(response, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
+    elementos = []
+    styles = getSampleStyleSheet()
+
+    # --- ESTILOS VISUALES INSTITUCIONALES VILLTECC ---
+    estilo_titulo = ParagraphStyle('Titulo', parent=styles['Heading1'], fontSize=16, textColor=colors.HexColor('#8b0000'), alignment=1, spaceAfter=6)
+    estilo_licencia = ParagraphStyle('Licencia', parent=styles['Normal'], fontSize=8.5, textColor=colors.HexColor('#555555'), alignment=1, spaceAfter=15)
+    estilo_pregunta = ParagraphStyle('Pregunta', parent=styles['Heading3'], fontSize=11, textColor=colors.HexColor('#2c3e50'), spaceBefore=12, spaceAfter=4)
+    estilo_sol_texto = ParagraphStyle('SolTexto', parent=styles['Normal'], fontSize=9.5, textColor=colors.HexColor('#0f5132'), backColor=colors.HexColor('#e8f5e9'), borderPadding=8, spaceAfter=10)
+
+    # --- ENCABEZADO ANTIPIRATERÍA ---
+    elementos.append(Paragraph("🏆 SOLUCIONARIO OFICIAL VILLTECC - SIMULACRO UNSA", estilo_titulo))
+    texto_licencia = f"<b>DOCUMENTO LICENCIADO EXCLUSIVAMENTE PARA:</b> {request.user.first_name} {request.user.last_name} (DNI: {request.user.username})<br/><i>Queda estrictamente prohibida su difusión en grupos de WhatsApp o redes sociales. El sistema rastrea descargas ilegales.</i>"
+    elementos.append(Paragraph(texto_licencia, estilo_licencia))
+    elementos.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#8b0000'), spaceAfter=15))
+
+    # --- CUERPO: RECORREMOS TODAS LAS PREGUNTAS DEL EXAMEN ---
+    respuestas = RespuestaDetalle.objects.filter(intento=intento).select_related('pregunta', 'pregunta__asignatura')
+
+    for i, resp in enumerate(respuestas, start=1):
+        pregunta = resp.pregunta
+        
+        # Limpiamos etiquetas HTML extrañas de CKEditor para que ReportLab no falle
+        enunciado_limpio = strip_tags(pregunta.texto_pregunta)
+        txt_pregunta = f"<b>Pregunta {i} [{pregunta.asignatura.nombre}]:</b> {enunciado_limpio}"
+        elementos.append(Paragraph(txt_pregunta, estilo_pregunta))
+
+        # Indicador de si el alumno acertó o falló
+        icono = "✅ ¡Acertaste en el simulacro!" if resp.es_correcta else "❌ Fallaste o no respondiste"
+        color_icono = "#27ae60" if resp.es_correcta else "#c0392b"
+        elementos.append(Paragraph(f"<font color='{color_icono}'><b>{icono}</b></font>", styles['Normal']))
+        elementos.append(Spacer(1, 4))
+
+        # Texto de la solución
+        sol_limpia = strip_tags(pregunta.solucion_texto) if pregunta.solucion_texto else "Solución detallada en proceso de actualización por el docente."
+        txt_solucion = f"<b>💡 EXPLICACIÓN PASO A PASO:</b><br/>{sol_limpia}"
+        elementos.append(Paragraph(txt_solucion, estilo_sol_texto))
+
+        # Si subiste una foto resuelta a mano (solucion_imagen), la incrustamos en el PDF
+        if pregunta.solucion_imagen and hasattr(pregunta.solucion_imagen, 'path'):
+            ruta_imagen = pregunta.solucion_imagen.path
+            if os.path.exists(ruta_imagen):
+                try:
+                    # Ajustamos la imagen a un ancho máximo de 400px manteniendo la proporción
+                    img = Image(ruta_imagen)
+                    img._restrictSize(400, 300)
+                    img.hAlign = 'CENTER'
+                    elementos.append(Spacer(1, 4))
+                    elementos.append(img)
+                except Exception:
+                    pass # Si la foto está dañada, el PDF sigue generándose sin romperse
+
+        elementos.append(Spacer(1, 12))
+        elementos.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor('#dddddd'), spaceAfter=10))
+
+    # 4. Construimos el PDF y lo enviamos al navegador
+    doc.build(elementos)
     return response

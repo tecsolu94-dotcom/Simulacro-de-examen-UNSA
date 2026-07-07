@@ -20,8 +20,13 @@ urlpatterns = [
     # Pagos y Servicios Externos
     path('pagar/<int:intento_id>/', views.procesar_pago, name='procesar_pago'),
     path('reporte/<int:intento_id>/', views.generar_reporte_pdf, name='generar_reporte_pdf'),
-    
+
     # Recursos Dinámicos (QR)
     path('qr_whatsapp/<int:intento_id>/', views.generar_qr_whatsapp, name='generar_qr_whatsapp'),
     path('qr_resultado/<int:intento_id>/', views.generar_qr_resultado, name='generar_qr_resultado'),
+    path('reporte_pdf/<int:intento_id>/', views.generar_reporte_pdf, name='descargar_pdf'),
+    
+    path('mis-examenes/', views.mis_examenes, name='mis_examenes'),
+    # Agrégalo a tu lista de urlpatterns:
+    path('descargar-solucionario/<int:intento_id>/', views.descargar_solucionario_pdf, name='descargar_solucionario_pdf'),
 ]

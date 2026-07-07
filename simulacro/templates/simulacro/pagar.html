@@ -9,8 +9,8 @@
         .card { background: white; padding: 40px; max-width: 500px; margin: 0 auto; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         h1 { color: #2c3e50; margin-bottom: 10px; }
         .instrucciones { text-align: left; background: #eef; padding: 20px; border-radius: 5px; margin: 20px 0; }
-       /* .qr-placeholder { 
-            width: 250px; height: 250px; background-color: #ddd; margin: 0 auto; 
+       /* .qr-placeholder {
+            width: 250px; height: 250px; background-color: #ddd; margin: 0 auto;
             display: flex; align-items: center; justify-content: center; color: #666;
             border: 2px dashed #999;
         }*/
@@ -24,8 +24,8 @@
 <body>
     <div class="card">
         <h1>¡Estás a un paso!</h1>
-        <p>Para desbloquear tu Reporte Detallado y Gráficos de Evolución, realiza el pago de <strong>S/ 5.00</strong>.</p>
-        
+        <p>Para desbloquear tu Reporte Detallado y Gráficos de Evolución, realiza el pago de <strong>S/ 10.00</strong>.</p>
+
         <div style="margin: 70px 0;">
             <div class="qr-placeholder">
                 <img src="{% static 'img/qr.png' %}" alt="QR Yape" style="width: 250px; border-radius: 10px;">
@@ -51,7 +51,7 @@
         <div class="nota-admin">
             Una vez verificado, actualiza esta página para ver tu botón de descarga.
         </div>
-        
+
         <br>
         <a href="{% url 'ver_resultado' intento.id %}">Volver al Resultado</a>
     </div>
