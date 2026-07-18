@@ -265,27 +265,38 @@ cargarRespuestasGuardadas = function() {
         const display = document.getElementById('cronometro');
         const formulario = document.getElementById('formulario-examen');
         
-        // Selector actualizado para encontrar los nuevos inputs
-        // Esperamos un momento a que cargue el DOM por si acaso, aunque aquí es directo
         const inputs = document.querySelectorAll('input[type="radio"]');
 
+        // --- FUNCIÓN ÚNICA DE CARGA (Unificada con el mapa y localStorage) ---
         function cargarRespuestasGuardadas() {
             const guardado = localStorage.getItem(storageKey);
             if (guardado) {
                 const respuestas = JSON.parse(guardado);
                 inputs.forEach(input => {
-                    // La lógica es la misma: si el ID guardado coincide con el value, marcar
                     if (respuestas[input.name] === input.value) {
                         input.checked = true;
                     }
                 });
             }
+            
+            // Pintar los badges al recargar (Integrado sin duplicar la función)
+            for(let i = 1; i <= totalPreguntas; i++) {
+                const div = document.getElementById(`step-${i}`);
+                if(div && div.querySelector('input[type="radio"]:checked')) {
+                    const badge = document.getElementById(`badge-${i}`);
+                    if(badge) badge.classList.add('answered');
+                }
+            }
+            actualizarContadorGlobal();
         }
 
         function guardarRespuesta(e) {
             let respuestas = localStorage.getItem(storageKey) ? JSON.parse(localStorage.getItem(storageKey)) : {};
             respuestas[e.target.name] = e.target.value;
             localStorage.setItem(storageKey, JSON.stringify(respuestas));
+            
+            // Si tu input tiene un atributo data-pregunta, puedes llamar a marcarRespondida aquí:
+            // marcarRespondida(e.target.dataset.pregunta);
         }
 
         inputs.forEach(input => {
@@ -294,7 +305,7 @@ cargarRespuestasGuardadas = function() {
 
         cargarRespuestasGuardadas();
 
-        // --- LÓGICA DE RELOJ Y ENVÍO IGUAL QUE ANTES ---
+        // --- PREVENCIÓN DE SALIDA Y RETROCESO ---
         window.addEventListener('beforeunload', function (e) {
             if (tiempoRestante > 0) { e.preventDefault(); e.returnValue = ''; }
         });
@@ -304,34 +315,51 @@ cargarRespuestasGuardadas = function() {
             window.removeEventListener('beforeunload', () => {});
         });
 
-        // Anti-retroceso
         history.pushState(null, null, location.href);
         window.onpopstate = function () { history.go(1); };
 
+        // =========================================================================
+        // 🚀 NUEVA LÓGICA DE RELOJ INVIOLABLE (ANTI-THROTTLING)
+        // =========================================================================
+        
+        // 1. Calculamos la hora exacta en el futuro en la que el examen DEBE terminar (en milisegundos)
+        const horaFinExamen = Date.now() + (tiempoRestante * 1000);
+
         function actualizarReloj() {
-            let horas = Math.floor(tiempoRestante / 3600);
-            let minutos = Math.floor((tiempoRestante % 3600) / 60);
-            let segundos = tiempoRestante % 60;
+            // 2. Calculamos los segundos reales que faltan comparando el reloj del sistema con el fin del examen
+            let segundosReales = Math.floor((horaFinExamen - Date.now()) / 1000);
+
+            // 3. Si el tiempo se acabó o se pasó
+            if (segundosReales <= 0) {
+                clearInterval(intervalo);
+                display.textContent = "00:00:00";
+                localStorage.removeItem(storageKey);
+                window.removeEventListener('beforeunload', () => {});
+                alert("¡Tiempo concluido! El examen se enviará automáticamente.");
+                formulario.submit();
+                return;
+            }
+
+            // 4. Formatear horas, minutos y segundos exactos
+            let horas = Math.floor(segundosReales / 3600);
+            let minutos = Math.floor((segundosReales % 3600) / 60);
+            let segundos = segundosReales % 60;
 
             display.textContent = 
                 (horas < 10 ? "0" : "") + horas + ":" + 
                 (minutos < 10 ? "0" : "") + minutos + ":" + 
                 (segundos < 10 ? "0" : "") + segundos;
 
-            if (tiempoRestante < 300) display.classList.add('reloj-alerta');
-
-            if (tiempoRestante <= 0) {
-                clearInterval(intervalo);
-                display.textContent = "00:00:00";
-                localStorage.removeItem(storageKey);
-                window.removeEventListener('beforeunload', () => {});
-                alert("¡Tiempo concluido!");
-                formulario.submit();
-            } else {
-                tiempoRestante--;
+            // Alerta visual de los últimos 5 minutos (300 segundos)
+            if (segundosReales < 300) {
+                display.classList.add('reloj-alerta');
             }
+            
+            // Actualizamos la variable por si el beforeunload la necesita
+            tiempoRestante = segundosReales;
         }
 
+        // Ejecutar el reloj cada segundo usando la nueva lógica
         const intervalo = setInterval(actualizarReloj, 1000);
         actualizarReloj();
     </script>
