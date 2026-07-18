@@ -365,116 +365,20 @@ def mis_examenes(request):
         historial_procesado.append(info_intento)
 
     return render(request, 'simulacro/mis_examenes.html', {'historial': historial_procesado})
-import os
-import re
-from django.shortcuts import get_object_or_404
-from django.http import HttpResponse
-from django.contrib.auth.decorators import login_required
-from django.utils.html import strip_tags
-from reportlab.lib.pagesizes import letter
-from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, HRFlowable, Image, KeepTogether
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-
 @login_required
 def descargar_solucionario_pdf(request, intento_id):
     # 1. Validamos que el examen exista y pertenezca al estudiante
     intento = get_object_or_404(Intento, id=intento_id, estudiante=request.user)
 
-    # 2. Blindaje de Seguridad: Solo Nivel 2 (VIP S/ 25) puede descargarlo
+    # 2. Blindaje de Seguridad: Solo Nivel 2 (VIP S/ 25) puede acceder
     if intento.nivel_acceso < 2:
-        return HttpResponse("⚠️ Acceso denegado. Debes adquirir el Paquete VIP (S/ 25.00) en tu Dashboard para descargar el solucionario.", status=403)
+        return HttpResponse("⚠️ Acceso denegado. Debes adquirir el Paquete VIP (S/ 25.00) en tu Dashboard para acceder al solucionario.", status=403)
 
-    # --- FUNCIÓN INTELIGENTE PARA DECODIFICAR LATEX A TEXTO LIMPIO ---
-    def limpiar_ecuaciones(texto):
-        if not texto:
-            return ""
-        # Convertimos los saltos de línea de teclado o etiquetas HTML en saltos de ReportLab
-        texto = texto.replace('<p>', '').replace('</p>', '<br/><br/>')
-        texto = texto.replace('<br>', '<br/>').replace('\n', '<br/>')
-        # Limpiamos códigos comunes de LaTeX para que se lean de forma tipográfica limpia
-        texto = re.sub(r'\\text\{([^}]*)\}', r'\1', texto) # Transforma \text{Ca} en Ca
-        texto = re.sub(r'\\approx', '≈', texto)            # Transforma \approx en ≈
-        texto = re.sub(r'\\leq', '≤', texto)               # Transforma \leq en ≤
-        texto = re.sub(r'\\geq', '≥', texto)               # Transforma \geq en ≥
-        texto = re.sub(r'\\cdot', '·', texto)              # Transforma \cdot en ·
-        texto = texto.replace('$', '')                     # Elimina los símbolos de dólar
-        return texto
-
-    # 3. Configuración del archivo HTTP para que el navegador lo descargue
-    response = HttpResponse(content_type='application/pdf')
-    nombre_archivo = f"Solucionario_UNSA_{intento.area.nombre}_{request.user.username}.pdf"
-    response['Content-Disposition'] = f'attachment; filename="{nombre_archivo}"'
-
-    doc = SimpleDocTemplate(response, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
-    elementos = []
-    styles = getSampleStyleSheet()
-
-    # --- ESTILOS VISUALES INSTITUCIONALES VILLTECC ---
-    estilo_titulo = ParagraphStyle('Titulo', parent=styles['Heading1'], fontSize=16, textColor=colors.HexColor('#8b0000'), alignment=1, spaceAfter=6)
-    estilo_licencia = ParagraphStyle('Licencia', parent=styles['Normal'], fontSize=8.5, textColor=colors.HexColor('#555555'), alignment=1, spaceAfter=15)
-    
-    # Estilo del enunciado (Ahora con leading/interlineado ajustado para que no se superpongan las letras)
-    estilo_pregunta = ParagraphStyle('Pregunta', parent=styles['Heading3'], fontSize=11, leading=15, textColor=colors.HexColor('#1e293b'), spaceBefore=10, spaceAfter=6)
-    
-    # Estilo de la caja verde de resolución (Con interlineado amplio y márgenes elegantes)
-    estilo_sol_texto = ParagraphStyle('SolTexto', parent=styles['Normal'], fontSize=9.5, leading=14, textColor=colors.HexColor('#166534'), backColor=colors.HexColor('#f0fdf4'), borderPadding=10, spaceBefore=6, spaceAfter=12)
-
-    # --- ENCABEZADO ANTIPIRATERÍA ---
-    elementos.append(Paragraph("🏆 SOLUCIONARIO OFICIAL VILLTECC - SIMULACRO UNSA", estilo_titulo))
-    texto_licencia = f"<b>DOCUMENTO LICENCIADO EXCLUSIVAMENTE PARA:</b> {request.user.first_name} {request.user.last_name} (DNI: {request.user.username})<br/><i>Queda estrictamente prohibida su difusión en grupos de WhatsApp o redes sociales. El sistema rastrea descargas ilegales.</i>"
-    elementos.append(Paragraph(texto_licencia, estilo_licencia))
-    elementos.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor('#8b0000'), spaceAfter=15))
-
-    # --- CUERPO: RECORREMOS TODAS LAS PREGUNTAS DEL EXAMEN ---
+    # 3. Traemos las respuestas y abrimos la nueva plantilla HTML con MathJax
     respuestas = RespuestaDetalle.objects.filter(intento=intento).select_related('pregunta', 'pregunta__asignatura')
-
-    for i, resp in enumerate(respuestas, start=1):
-        # Creamos una lista temporal para guardar todo lo de ESTA pregunta
-        bloque_pregunta = []
-        
-        pregunta = resp.pregunta
-        
-        # 1. Enunciado procesado por nuestro limpiador tipográfico en lugar de strip_tags
-        enunciado_limpio = limpiar_ecuaciones(pregunta.texto_pregunta)
-        txt_pregunta = f"<b>Pregunta {i} [{pregunta.asignatura.nombre}]:</b> {enunciado_limpio}"
-        bloque_pregunta.append(Paragraph(txt_pregunta, estilo_pregunta))
-
-        # 2. Indicador visual de acierto o fallo
-        icono = "■ ¡Respuesta Correcta!" if resp.es_correcta else "■ Fallaste o no respondiste"
-        color_icono = "#16a34a" if resp.es_correcta else "#dc2626"
-        bloque_pregunta.append(Paragraph(f"<font color='{color_icono}'><b>{icono}</b></font>", styles['Normal']))
-        bloque_pregunta.append(Spacer(1, 6))
-
-        # 3. Texto de la solución sin repetir títulos innecesariamente
-        if pregunta.solucion_texto:
-            sol_limpia = limpiar_ecuaciones(pregunta.solucion_texto)
-            txt_solucion = f"<b>💡 EXPLICACIÓN PASO A PASO:</b><br/><br/>{sol_limpia}"
-        else:
-            txt_solucion = "<b>💡 EXPLICACIÓN:</b><br/>Solución detallada en proceso de actualización por el docente."
-            
-        bloque_pregunta.append(Paragraph(txt_solucion, estilo_sol_texto))
-
-        # 4. Si subiste una foto resuelta a mano (solucion_imagen), la incrustamos
-        if pregunta.solucion_imagen and hasattr(pregunta.solucion_imagen, 'path'):
-            ruta_imagen = pregunta.solucion_imagen.path
-            if os.path.exists(ruta_imagen):
-                try:
-                    img = Image(ruta_imagen)
-                    img._restrictSize(400, 250)
-                    img.hAlign = 'CENTER'
-                    bloque_pregunta.append(Spacer(1, 4))
-                    bloque_pregunta.append(img)
-                    bloque_pregunta.append(Spacer(1, 6))
-                except Exception:
-                    pass
-
-        bloque_pregunta.append(Spacer(1, 8))
-        bloque_pregunta.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor('#cbd5e1'), spaceAfter=14))
-
-        # 5. EL TRUCO DE ORO: Envolvemos todo el bloque en un KeepTogether para que nunca se parta en dos páginas
-        elementos.append(KeepTogether(bloque_pregunta))
-
-    # Construimos el PDF y lo enviamos al navegador
-    doc.build(elementos)
-    return response
+    
+    context = {
+        'intento': intento,
+        'respuestas': respuestas,
+    }
+    return render(request, 'simulacro/solucionario_vip.html', context)

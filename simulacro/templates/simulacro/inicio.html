@@ -279,39 +279,69 @@
         </div>
 
         <!-- SECCIÓN DE SELECCIÓN DE ÁREA -->
-        <div class="text-center mb-4">
-            <h2 class="fw-bold text-dark">Selecciona tu Área de Postulación</h2>
-            <p class="text-muted">Elige el canal al que postulas para iniciar un simulacro con el tiempo y pesos exactos</p>
-        </div>
+<div class="text-center mb-4">
+    <h2 class="fw-bold text-dark">Selecciona tu Área de Postulación</h2>
+    <p class="text-muted">Elige el canal al que postulas para iniciar un simulacro con el tiempo y pesos exactos</p>
+</div>
 
-        <div class="row g-4 mb-5">
-            {% for area in areas %}
-                <div class="col-md-6">
-                    <a href="{% url 'realizar_examen' area.id %}" class="area-card shadow-sm">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="area-icon">
-                                {% if area.nombre == 'ING' %} <i class="bi bi-gear-wide-connected"></i>
-                                {% elif area.nombre == 'BIO' %} <i class="bi bi-heart-pulse-fill"></i>
-                                {% elif area.nombre == 'SOC' %} <i class="bi bi-globe-americas"></i>
-                                {% else %} <i class="bi bi-journal-check"></i> {% endif %}
-                            </div>
-                            <div class="text-start">
-                                <h4 class="fw-bold mb-1">{{ area.get_nombre_display }}</h4>
-                                <span class="text-muted small d-block">Simulación oficial con temporizador</span>
-                            </div>
+{% now "Y-m-d H:i" as hora_actual %}
+<!-- ⚠️ AJUSTA AQUÍ LA FECHA Y HORA DEL EXAMEN (Formato: Año-Mes-Día Hora:Minuto en formato 24h) -->
+<!-- Ejemplo para el próximo domingo a las 6:00 PM: "2026-07-19 18:00" -->
+{% if hora_actual < "2026-07-19 18:00" %}
+
+    <!-- PANTALLA DE BLOQUEO / CUENTA REGRESIVA VILLTECC -->
+    <div class="row justify-content-center mb-5">
+        <div class="col-md-8 text-center p-5 bg-white rounded-4 shadow border border-2 border-danger">
+            <div class="mb-3">
+                <i class="bi bi-clock-history text-danger" style="font-size: 4rem;"></i>
+            </div>
+            <h3 class="fw-bold text-dark">¡El Simulacro Oficial aún no ha comenzado!</h3>
+            <p class="text-muted fs-5 mb-4">
+                El banco de preguntas y el temporizador se activarán automáticamente para todos los postulantes.
+            </p>
+            <div class="p-3 bg-light rounded-3 d-inline-block border mb-3">
+                <span class="fw-bold text-danger fs-4">
+                    <i class="bi bi-calendar-check me-2"></i>Regresa el Domingo a las 6:00 PM
+                </span>
+            </div>
+            <p class="small text-muted mb-0">
+                <i class="bi bi-shield-lock-fill me-1"></i>Plataforma blindada por VILLTECC. Tu intento estará disponible a la hora exacta.
+            </p>
+        </div>
+    </div>
+
+{% else %}
+
+    <!-- TU CÓDIGO NORMAL (SE ACTIVA SOLO CUANDO LLEGA LA HORA) -->
+    <div class="row g-4 mb-5">
+        {% for area in areas %}
+            <div class="col-md-6">
+                <a href="{% url 'realizar_examen' area.id %}" class="area-card shadow-sm">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="area-icon">
+                            {% if area.nombre == 'ING' %} <i class="bi bi-gear-wide-connected"></i>
+                            {% elif area.nombre == 'BIO' %} <i class="bi bi-heart-pulse-fill"></i>
+                            {% elif area.nombre == 'SOC' %} <i class="bi bi-globe-americas"></i>
+                            {% else %} <i class="bi bi-journal-check"></i> {% endif %}
                         </div>
-                        <div class="fs-3 text-danger"><i class="bi bi-arrow-right-circle-fill"></i></div>
-                    </a>
-                </div>
-            {% empty %}
-                <div class="col-12 text-center p-5 bg-white rounded-4 shadow-sm border">
-                    <i class="bi bi-exclamation-triangle-fill fs-1 text-warning d-block mb-3"></i>
-                    <h4 class="fw-bold">Aún no hay exámenes habilitados</h4>
-                    <p class="text-muted mb-0">El equipo técnico de VILLTECC está cargando el banco de preguntas. Regresa pronto.</p>
-                </div>
-            {% endfor %}
-        </div>
+                        <div class="text-start">
+                            <h4 class="fw-bold mb-1">{{ area.get_nombre_display }}</h4>
+                            <span class="text-muted small d-block">Simulación oficial con temporizador</span>
+                        </div>
+                    </div>
+                    <div class="fs-3 text-danger"><i class="bi bi-arrow-right-circle-fill"></i></div>
+                </a>
+            </div>
+        {% empty %}
+            <div class="col-12 text-center p-5 bg-white rounded-4 shadow-sm border">
+                <i class="bi bi-exclamation-triangle-fill fs-1 text-warning d-block mb-3"></i>
+                <h4 class="fw-bold">Aún no hay exámenes habilitados</h4>
+                <p class="text-muted mb-0">El equipo técnico de VILLTECC está cargando el banco de preguntas. Regresa pronto.</p>
+            </div>
+        {% endfor %}
+    </div>
 
+{% endif %}
         <!-- =========================================================
              NUEVA SECCIÓN INFORMATIVA: ¿DE QUÉ SIRVE ENTRENAR AQUÍ?
              ========================================================= -->
