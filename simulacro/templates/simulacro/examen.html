@@ -305,14 +305,16 @@ cargarRespuestasGuardadas = function() {
 
         cargarRespuestasGuardadas();
 
-        // --- PREVENCIÓN DE SALIDA Y RETROCESO ---
-        window.addEventListener('beforeunload', function (e) {
+       // --- PREVENCIÓN DE SALIDA Y RETROCESO ---
+        // 1. Le damos un nombre real a la función para poder apagarla después
+        function prevenirSalida(e) {
             if (tiempoRestante > 0) { e.preventDefault(); e.returnValue = ''; }
-        });
+        }
+        window.addEventListener('beforeunload', prevenirSalida);
 
         formulario.addEventListener('submit', function() {
             localStorage.removeItem(storageKey);
-            window.removeEventListener('beforeunload', () => {});
+            window.removeEventListener('beforeunload', prevenirSalida); // Apagado correcto
         });
 
         history.pushState(null, null, location.href);
@@ -322,25 +324,35 @@ cargarRespuestasGuardadas = function() {
         // 🚀 NUEVA LÓGICA DE RELOJ INVIOLABLE (ANTI-THROTTLING)
         // =========================================================================
         
-        // 1. Calculamos la hora exacta en el futuro en la que el examen DEBE terminar (en milisegundos)
+        // Calculamos la hora exacta en el futuro en la que el examen DEBE terminar
         const horaFinExamen = Date.now() + (tiempoRestante * 1000);
 
         function actualizarReloj() {
-            // 2. Calculamos los segundos reales que faltan comparando el reloj del sistema con el fin del examen
             let segundosReales = Math.floor((horaFinExamen - Date.now()) / 1000);
 
-            // 3. Si el tiempo se acabó o se pasó
+            // Si el tiempo se acabó o se pasó
             if (segundosReales <= 0) {
                 clearInterval(intervalo);
                 display.textContent = "00:00:00";
                 localStorage.removeItem(storageKey);
-                window.removeEventListener('beforeunload', () => {});
-                alert("¡Tiempo concluido! El examen se enviará automáticamente.");
+                
+                // 2. Forzamos la variable a 0 y apagamos el candado
+                tiempoRestante = 0; 
+                window.removeEventListener('beforeunload', prevenirSalida);
+                
+                // 3. Borramos el alert() para que nada congele el sistema
+                // Opcional: Cambiar el texto del botón visualmente para que sepan qué pasa
+                const btnSubmit = document.querySelector('.btn-enviar');
+                if(btnSubmit) {
+                    btnSubmit.textContent = "Enviando automáticamente...";
+                    btnSubmit.disabled = true; 
+                }
+
                 formulario.submit();
                 return;
             }
 
-            // 4. Formatear horas, minutos y segundos exactos
+            // Formatear horas, minutos y segundos exactos
             let horas = Math.floor(segundosReales / 3600);
             let minutos = Math.floor((segundosReales % 3600) / 60);
             let segundos = segundosReales % 60;
@@ -359,7 +371,7 @@ cargarRespuestasGuardadas = function() {
             tiempoRestante = segundosReales;
         }
 
-        // Ejecutar el reloj cada segundo usando la nueva lógica
+        // Ejecutar el reloj cada segundo
         const intervalo = setInterval(actualizarReloj, 1000);
         actualizarReloj();
     </script>

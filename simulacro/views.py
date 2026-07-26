@@ -69,16 +69,13 @@ def realizar_examen(request, area_id):
     duracion_examen = timedelta(minutes=150)
     clave_inicio = f'inicio_examen_{area_id}_{hoy}'
     # ---------------------------------------------------------
-
 # ---------------------------------------------------------
     # PARTE B: PROCESAR EL EXAMEN (POST)
     # ---------------------------------------------------------
     if request.method == 'POST':
         puntaje_total = Decimal('0.0000000')
 
-        # --- AQUÍ ESTÁ EL CAMBIO QUE PEDISTE ---
         # Si es Extraordinario, NO hay penalidad (0.00).
-        # Si es otro (Ingenierías, etc.), se mantiene tu penalidad de 0.102.
         if area_seleccionada.nombre == 'EXT':
              penalidad = Decimal('0.00')
         else:
@@ -92,49 +89,50 @@ def realizar_examen(request, area_id):
         # Iteramos sobre los datos del POST
         for key, value in request.POST.items():
             if key.startswith('pregunta_'):
-                # Obtenemos el ID de la pregunta desde el nombre del input (ej: pregunta_45)
-                pregunta_id = int(key.split('_')[1])
-                pregunta = Pregunta.objects.get(id=pregunta_id)
-
-                # El 'value' ahora es el ID de la alternativa seleccionada (ej: "102")
-                alternativa_id = value
-
-                # Buscamos el peso de la pregunta
                 try:
-                    peso_obj = MatrizPeso.objects.get(area=area_seleccionada, asignatura=pregunta.asignatura)
-                    peso_pregunta = peso_obj.peso_pregunta
-                except MatrizPeso.DoesNotExist:
-                    peso_pregunta = Decimal('0')
+                    pregunta_id = int(key.split('_')[1])
+                    
+                    # 🛡️ BLINDAJE 1: Usamos .filter().first() para evitar caídas si la pregunta no existe
+                    pregunta = Pregunta.objects.filter(id=pregunta_id).first()
+                    if not pregunta:
+                        continue # Si hay un error, salta a la siguiente sin explotar
 
-                es_correcta = False
-                texto_opcion = ""
+                    alternativa_id = value
+                    
+                    # 🛡️ BLINDAJE 2: Evitamos el temido 'MultipleObjectsReturned'
+                    peso_obj = MatrizPeso.objects.filter(area=area_seleccionada, asignatura=pregunta.asignatura).first()
+                    peso_pregunta = peso_obj.peso_pregunta if peso_obj else Decimal('0')
 
-                # --- CORRECCIÓN AQUÍ: Buscamos la alternativa en la base de datos ---
-                if alternativa_id:
-                    try:
-                        alternativa_seleccionada = Alternativa.objects.get(id=int(alternativa_id))
-                        es_correcta = alternativa_seleccionada.es_correcta
-                        # Guardamos el texto para el reporte (o "Imagen" si no tiene texto)
-                        texto_opcion = alternativa_seleccionada.texto if alternativa_seleccionada.texto else "Imagen"
-                    except (Alternativa.DoesNotExist, ValueError):
-                        # Si manipulan el HTML o envían algo raro
-                        pass
+                    es_correcta = False
+                    texto_opcion = "Imagen"
 
-                # Calculamos puntaje
-                if es_correcta:
-                    puntaje_total += peso_pregunta
-                else:
-                    puntaje_total -= penalidad
+                    if alternativa_id:
+                        alternativa_seleccionada = Alternativa.objects.filter(id=int(alternativa_id)).first()
+                        if alternativa_seleccionada:
+                            es_correcta = alternativa_seleccionada.es_correcta
+                            texto_opcion = alternativa_seleccionada.texto if alternativa_seleccionada.texto else "Imagen"
 
-                # Guardamos el detalle
-                RespuestaDetalle.objects.create(
-                    intento=nuevo_intento,
-                    pregunta=pregunta,
-                    opcion_marcada=texto_opcion, # Guardamos el texto de la alternativa seleccionada
-                    es_correcta=es_correcta
-                )
+                    # Calculamos puntaje
+                    if es_correcta:
+                        puntaje_total += peso_pregunta
+                    else:
+                        puntaje_total -= penalidad
 
-        nuevo_intento.puntaje_final = puntaje_total
+                    # Guardamos el detalle
+                    RespuestaDetalle.objects.create(
+                        intento=nuevo_intento,
+                        pregunta=pregunta,
+                        opcion_marcada=texto_opcion,
+                        es_correcta=es_correcta
+                    )
+                except Exception as e:
+                    # 🛡️ BLINDAJE 3: Si un solo ejercicio falla, lo ignora y procesa el resto
+                    print(f"Error procesando una pregunta: {e}")
+                    continue
+
+        # --- 🚀 LA SOLUCIÓN MAGISTRAL A TUS 2 PROBLEMAS ---
+        nuevo_intento.fecha_fin = timezone.now()  # ¡Esto arregla que la fecha saliera vacía!
+        nuevo_intento.puntaje_final = puntaje_total # ¡Esto asegura que siempre se guarde la nota!
         nuevo_intento.save()
 
         # --- LIMPIEZA DEL CRONÓMETRO ---
@@ -164,7 +162,7 @@ def realizar_examen(request, area_id):
     preguntas_examen = []
 
     # Definimos qué etiqueta queremos usar para este examen
-    ETIQUETA_ACTUAL = 'SIMULACRO_1'  # <--- CAMBIA ESTO PARA CADA EXAMEN NUEVO
+    ETIQUETA_ACTUAL = 'SIMULACRO_4'  # <--- CAMBIA ESTO PARA CADA EXAMEN NUEVO
 
     for config in configuraciones:
         # AHORA FILTRAMOS TAMBIÉN POR LA ETIQUETA:
