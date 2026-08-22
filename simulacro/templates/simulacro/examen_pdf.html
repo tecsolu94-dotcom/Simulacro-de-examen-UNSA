@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Impresión - {{ etiqueta }}</title>
+    <!-- Cargamos MathJax para las fórmulas -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = { tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['\\[', '\\]'], ['$$', '$$']] } };
+    </script>
+    
+    <style>
+        /* Configuramos el tamaño de la hoja A4 */
+        @page {
+            size: A4;
+            margin: 20mm;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 11pt; /* Tamaño ideal para lectura en papel */
+            color: black;
+            background: white;
+        }
+        /* Ocultar botones al imprimir */
+        @media print {
+            .no-imprimir { display: none !important; }
+        }
+        .header-examen {
+            text-align: center;
+            border-bottom: 2px solid black;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+        .curso-titulo {
+            font-size: 14pt;
+            font-weight: bold;
+            margin-top: 20px;
+            text-decoration: underline;
+        }
+        .pregunta-bloque {
+            margin-bottom: 15px;
+            page-break-inside: avoid; /* Evita que una pregunta se parta a la mitad entre dos hojas */
+        }
+        .alternativas {
+            margin-left: 20px;
+            list-style-type: none;
+            padding: 0;
+        }
+        .correcta-marcada {
+            font-weight: bold;
+            background-color: #e0e0e0; /* Resalta en gris claro al imprimir */
+        }
+        .salto-pagina {
+            page-break-before: always;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Panel de control (Solo se ve en la pantalla, no en la hoja impresa) -->
+    <div class="no-imprimir" style="background: #f4f4f4; padding: 15px; margin-bottom: 20px; border: 1px solid #ccc;">
+        <h3>⚙️ Panel de Impresión Admin</h3>
+        <form method="GET" action="">
+            Etiqueta: <input type="text" name="etiqueta" value="{{ etiqueta }}">
+            Orden: 
+            <select name="orden">
+                <option value="curso" {% if orden == 'curso' %}selected{% endif %}>Por Curso</option>
+                <option value="aleatorio" {% if orden == 'aleatorio' %}selected{% endif %}>Aleatorio</option>
+            </select>
+            Respuestas: 
+            <select name="respuestas">
+                <option value="final" {% if respuestas_modo == 'final' %}selected{% endif %}>Solucionario al Final</option>
+                <option value="juntas" {% if respuestas_modo == 'juntas' %}selected{% endif %}>Resaltadas en el examen</option>
+            </select>
+            <button type="submit">Generar Vista</button>
+            <button type="button" onclick="window.print()" style="background: #8b0000; color: white;">🖨️ IMPRIMIR A4</button>
+        </form>
+    </div>
+
+    <!-- INICIO DE LA HOJA DE EXAMEN -->
+    <div class="header-examen">
+        <h2>EVALUACIÓN - {{ etiqueta }}</h2>
+    </div>
+
+    <!-- MODO 1: ORDENADO POR CURSOS -->
+    {% if orden == 'curso' %}
+        {% for curso, lista_preguntas in preguntas_agrupadas.items %}
+            <div class="curso-titulo">{{ curso }}</div>
+            {% for pregunta in lista_preguntas %}
+                <div class="pregunta-bloque">
+                    <strong>{{ forloop.counter }}.</strong> {{ pregunta.texto_pregunta|safe }}
+                    
+                    {% if pregunta.imagen %}
+                        <br><img src="{{ pregunta.imagen.url }}" style="max-height: 150px;">
+                    {% endif %}
+                    
+                    <ul class="alternativas">
+                        {% for alt in pregunta.alternativas.all %}
+                            <li class="{% if respuestas_modo == 'juntas' and alt.es_correcta %}correcta-marcada{% endif %}">
+                                a) {{ alt.texto }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endfor %}
+        {% endfor %}
+    
+    <!-- MODO 2: ALEATORIO -->
+    {% else %}
+        {% for pregunta in preguntas %}
+            <div class="pregunta-bloque">
+                <strong>{{ forloop.counter }}.</strong> {{ pregunta.texto_pregunta|safe }} <span style="font-size: 8pt; color: gray;">({{ pregunta.asignatura.nombre }})</span>
+                <ul class="alternativas">
+                    {% for alt in pregunta.alternativas.all %}
+                        <li class="{% if respuestas_modo == 'juntas' and alt.es_correcta %}correcta-marcada{% endif %}">
+                            - {{ alt.texto }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- SOLUCIONARIO (SI SE PIDIÓ AL FINAL) -->
+    {% if respuestas_modo == 'final' %}
+        <div class="salto-pagina"></div>
+        <div class="header-examen">
+            <h2>CLAVES DE RESPUESTAS</h2>
+        </div>
+        
+        <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+                <th style="border: 1px solid black; padding: 5px;">N° Pregunta</th>
+                <th style="border: 1px solid black; padding: 5px;">Curso</th>
+                <th style="border: 1px solid black; padding: 5px;">Respuesta Correcta</th>
+            </tr>
+            {% for pregunta in preguntas %}
+                <tr>
+                    <td style="border: 1px solid black; padding: 5px; text-align: center;">{{ forloop.counter }}</td>
+                    <td style="border: 1px solid black; padding: 5px;">{{ pregunta.asignatura.nombre }}</td>
+                    <td style="border: 1px solid black; padding: 5px;">
+                        {% for alt in pregunta.alternativas.all %}
+                            {% if alt.es_correcta %}
+                                {{ alt.texto|default:"(Imagen)" }}
+                            {% endif %}
+                        {% endfor %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+
+</body>
+</html>

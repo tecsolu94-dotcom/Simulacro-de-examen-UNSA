@@ -17,11 +17,14 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include # <--- OJO: Agrega 'include'
 from django.conf import settings # <--- Nuevo
-from django.conf.urls.static import static # <--- Nuevo
+from django.conf.urls.static import static
+
+from simulacro import views # <--- Nuevo
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('simulacro.urls')), # <--- Agrega esta línea
     path("ckeditor5/", include('django_ckeditor_5.urls')),
+    
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

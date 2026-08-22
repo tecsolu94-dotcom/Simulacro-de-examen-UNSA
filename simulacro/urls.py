@@ -5,6 +5,7 @@ from django.urls import path, include
 
 urlpatterns = [
     # Inicio y General
+    path('admin-print/', views.imprimir_examen_admin, name='imprimir_examen'),
     path('', views.inicio, name='inicio'),
     path('ranking/', views.ver_ranking, name='ranking'),
 
@@ -27,6 +28,9 @@ urlpatterns = [
     path('reporte_pdf/<int:intento_id>/', views.generar_reporte_pdf, name='descargar_pdf'),
     
     path('mis-examenes/', views.mis_examenes, name='mis_examenes'),
+   
+
+    
     # Agrégalo a tu lista de urlpatterns:
     path('descargar-solucionario/<int:intento_id>/', views.descargar_solucionario_pdf, name='descargar_solucionario_pdf'),
 ]

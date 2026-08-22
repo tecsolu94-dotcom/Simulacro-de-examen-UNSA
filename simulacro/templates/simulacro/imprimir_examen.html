@@ -1,0 +1,163 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Examen - {{ etiqueta }}</title>
+    <!-- MathJax para las fórmulas -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = { tex: { inlineMath: [['\\(', '\\)'], ['$', '$']], displayMath: [['\\[', '\\]'], ['$$', '$$']] } };
+    </script>
+    
+    <style>
+        /* Estilo para fijar el logo en la parte inferior de todas las hojas */
+        .footer-logo {
+            position: fixed;
+            bottom: 15px; /* Distancia desde abajo */
+            right: 20px;  /* Distancia desde la derecha */
+            width: 120px; /* Tamaño del logo. Cámbialo si lo ves muy grande/chico */
+            z-index: 1000;
+        }
+        .footer-logo img {
+            width: 100%;
+            height: auto;
+            opacity: 0.9; /* Un poquito de transparencia para que se vea elegante */
+        }
+        @page { size: A4; margin: 0mm; }
+        body {
+            font-family: Arial, sans-serif; font-size: 11pt;
+            color: black; background: white; padding: 20mm; position: relative;
+        }
+        .marca-agua {
+            position: fixed; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 8rem; color: rgba(0, 0, 0, 0.04);
+            z-index: -1; pointer-events: none; font-weight: bold;
+        }
+        @media print { .no-imprimir { display: none !important; } }
+        
+        .header-examen { text-align: center; border-bottom: 2px solid black; margin-bottom: 20px; padding-bottom: 10px; }
+        .header-examen h2 { margin: 5px 0; font-size: 18pt; }
+        .header-examen h3 { margin: 5px 0; font-weight: normal; color: #333; }
+        
+        .curso-titulo { font-size: 14pt; font-weight: bold; margin-top: 20px; text-decoration: underline; }
+        .pregunta-bloque { margin-bottom: 15px; page-break-inside: avoid; }
+        .alternativas { margin-left: 20px; padding-left: 15px; }
+        .correcta-marcada { font-weight: bold; background-color: #e0e0e0; }
+        .salto-pagina { page-break-before: always; }
+    </style>
+</head>
+<body>
+
+    <!-- Panel de control -->
+    <div class="no-imprimir" style="background: #f4f4f4; padding: 15px; margin-bottom: 20px; border: 1px solid #ccc;">
+        <h3>⚙️ Panel de Impresión Admin</h3>
+        <form method="GET" action="">
+            Etiqueta: <input type="text" name="etiqueta" value="{{ etiqueta }}" size="15">
+            
+            <!-- SELECTOR DINÁMICO DE ÁREAS DESDE LA BASE DE DATOS -->
+            Área: 
+            <select name="area_id" required>
+                <option value="">-- Selecciona un Área --</option>
+                {% for area in areas %}
+                    <option value="{{ area.id }}" {% if area_seleccionada and area_seleccionada.id == area.id %}selected{% endif %}>
+                        {{ area.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            Respuestas: 
+            <select name="respuestas">
+                <option value="final" {% if respuestas_modo == 'final' %}selected{% endif %}>Solucionario al Final</option>
+                <option value="juntas" {% if respuestas_modo == 'juntas' %}selected{% endif %}>Resaltadas en el examen</option>
+            </select>
+            
+            <button type="submit">Generar Examen</button>
+            <button type="button" onclick="window.print()" style="background: #8b0000; color: white; padding: 5px 10px; cursor: pointer; border: none; font-weight: bold;">🖨️ IMPRIMIR A4</button>
+        </form>
+    </div>
+
+    <!-- Si ya seleccionaron un área, dibujamos el examen -->
+    {% if area_seleccionada %}
+        <div class="marca-agua">VILLTECC</div>
+
+        <div class="header-examen">
+            <h2>EXAMEN DE DIAGNÓSTICO DE VILLTECC</h2>
+            <h3>ÁREA: {{ area_seleccionada.nombre|upper }}</h3>
+        </div>
+
+        <!-- EXAMEN OFICIAL AGRUPADO POR CURSOS SEGÚN LA MATRIZ -->
+        {% for curso, lista_preguntas in preguntas_agrupadas.items %}
+            {% if lista_preguntas %} <!-- Solo muestra el curso si la matriz jaló preguntas -->
+                <div class="curso-titulo">{{ curso }}</div>
+                {% for pregunta in lista_preguntas %}
+                    <div class="pregunta-bloque">
+                        <strong>{{ forloop.counter }}.</strong> {{ pregunta.texto_pregunta|safe }}
+                        
+                        {% if pregunta.imagen %}
+                            <br><img src="{{ pregunta.imagen.url }}" style="max-height: 150px; margin-top: 5px;">
+                        {% endif %}
+                        
+                        <ol type="A" class="alternativas">
+                            {% for alt in pregunta.alternativas.all %}
+                                <li class="{% if respuestas_modo == 'juntas' and alt.es_correcta %}correcta-marcada{% endif %}">
+                                    {{ alt.texto }}
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endfor %}
+
+        <!-- SOLUCIONARIO -->
+        {% if respuestas_modo == 'final' %}
+            <div class="salto-pagina"></div>
+            <div class="header-examen">
+                <h2>CLAVES DE RESPUESTAS</h2>
+                <h3>ÁREA: {{ area_seleccionada.nombre|upper }}</h3>
+            </div>
+            
+            <table style="width: 100%; border-collapse: collapse; max-width: 600px; margin: 0 auto;">
+                <tr style="background-color: #f0f0f0;">
+                    <th style="border: 1px solid black; padding: 5px;">N° Pregunta</th>
+                    <th style="border: 1px solid black; padding: 5px;">Curso</th>
+                    <th style="border: 1px solid black; padding: 5px;">Tema</th>
+                    <th style="border: 1px solid black; padding: 5px;">Clave</th>
+                </tr>
+                {% for pregunta in preguntas_planas %}
+                    <tr>
+                        <td style="border: 1px solid black; padding: 5px; text-align: center; font-weight: bold;">{{ forloop.counter }}</td>
+                        <td style="border: 1px solid black; padding: 5px;">{{ pregunta.asignatura.nombre }}</td>
+                        <td style="border: 1px solid black; padding: 3px 5px; font-size: 8pt; font-style: italic; text-align: center; color: #555;">{{ pregunta.tema_especifico|default:"-" }}</td>
+                        <td style="border: 1px solid black; padding: 5px; text-align: center; font-weight: bold; color: darkred;">
+                            {% for alt in pregunta.alternativas.all %}
+                                {% if alt.es_correcta %}
+                                    {% if forloop.counter == 1 %}A
+                                    {% elif forloop.counter == 2 %}B
+                                    {% elif forloop.counter == 3 %}C
+                                    {% elif forloop.counter == 4 %}D
+                                    {% elif forloop.counter == 5 %}E
+                                    {% else %}-{% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </table>
+        {% endif %}
+    {% else %}
+        <!-- Mensaje de bienvenida si aún no seleccionan área -->
+        <h2 style="text-align: center; color: gray; margin-top: 50px;">
+            👆 Selecciona un Área en el panel superior y haz clic en "Generar Examen".
+        </h2>
+    {% endif %}
+<!-- LOGO FLOTANTE DE VILLTECC -->
+    <!-- Si tienes tu logo en la carpeta static, descomenta la línea de abajo y borra la otra -->
+    <!-- <img src="{% static 'ruta/a/tu/logo.png' %}" alt="VILLTECC"> -->
+    
+    <div class="footer-logo">
+        <img src="{% static 'img/logo.png' %}" alt="VILLTECC">
+</body>
+</html>

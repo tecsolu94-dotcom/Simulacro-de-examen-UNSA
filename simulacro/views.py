@@ -162,7 +162,7 @@ def realizar_examen(request, area_id):
     preguntas_examen = []
 
     # Definimos qué etiqueta queremos usar para este examen
-    ETIQUETA_ACTUAL = 'SIMULACRO_4'  # <--- CAMBIA ESTO PARA CADA EXAMEN NUEVO
+    ETIQUETA_ACTUAL = 'SIMULACRO_1'  # <--- CAMBIA ESTO PARA CADA EXAMEN NUEVO
 
     for config in configuraciones:
         # AHORA FILTRAMOS TAMBIÉN POR LA ETIQUETA:
@@ -380,3 +380,49 @@ def descargar_solucionario_pdf(request, intento_id):
         'respuestas': respuestas,
     }
     return render(request, 'simulacro/solucionario_vip.html', context)
+from django.shortcuts import render
+from .models import Pregunta, Area, MatrizPeso # Asegúrate de importar esto
+
+def imprimir_examen_admin(request):
+    # 1. Traemos todas las áreas de tu base de datos (Ingenierías, Sociales, Biomédicas)
+    areas_disponibles = Area.objects.all()
+    
+    # 2. Capturamos lo que el admin pide en el panel
+    etiqueta = request.GET.get('etiqueta', 'SIMULACRO_4') # Por defecto la que uses
+    area_id = request.GET.get('area_id') 
+    respuestas = request.GET.get('respuestas', 'final') 
+    
+    preguntas_examen = []
+    area_seleccionada = None
+    preguntas_agrupadas = {}
+
+    # 3. Si el admin seleccionó un área, armamos el examen oficial
+    if area_id:
+        area_seleccionada = Area.objects.get(id=area_id)
+        # Consultamos la matriz de pesos para saber cuántas preguntas van por curso
+        configuraciones = MatrizPeso.objects.filter(area=area_seleccionada)
+        
+        for config in configuraciones:
+            # Jalamos exactamente la cantidad de preguntas que dicta el sistema
+            preguntas = Pregunta.objects.filter(
+                asignatura=config.asignatura,
+                etiqueta=etiqueta
+            ).select_related('asignatura').prefetch_related('alternativas').order_by('?')[:config.cantidad_preguntas]
+            
+            # Las guardamos agrupadas por curso automáticamente
+            curso_nombre = config.asignatura.nombre
+            preguntas_agrupadas[curso_nombre] = preguntas
+            
+            # También guardamos una lista plana para el solucionario final
+            preguntas_examen.extend(preguntas)
+
+    contexto = {
+        'areas': areas_disponibles,
+        'area_seleccionada': area_seleccionada,
+        'preguntas_agrupadas': preguntas_agrupadas,
+        'preguntas_planas': preguntas_examen,
+        'etiqueta': etiqueta,
+        'respuestas_modo': respuestas,
+    }
+    
+    return render(request, 'simulacro/imprimir_examen.html', contexto)
